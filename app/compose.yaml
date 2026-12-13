@@ -1,3 +1,15 @@
+x-app: &app
+  build: .
+  env_file:
+    - path: .env
+      required: false
+  environment:
+    ACCOUNTING_API_URL: http://accounting-api:8080
+    DATA_DIR: /data
+  volumes:
+    - data:/data
+  restart: unless-stopped
+
 services:
   accounting-api:
     build: ./mock_api
@@ -10,3 +22,28 @@ services:
       retries: 10
       start_period: 3s
     restart: unless-stopped
+
+  web:
+    <<: *app
+    command: sh -c "python manage.py migrate --noinput && python manage.py runserver 0.0.0.0:8000"
+    ports:
+      - "8000:8000"
+    depends_on:
+      accounting-api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/v1/health/', timeout=2)"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 5s
+
+  worker:
+    <<: *app
+    command: python manage.py run_worker
+    depends_on:
+      web:
+        condition: service_healthy
+
+volumes:
+  data:

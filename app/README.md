@@ -35,6 +35,10 @@ Check the accounting API is up and behaving (safe to rerun, it resets its data):
 
 | Variable | Purpose |
 |---|---|
+| `DJANGO_DEBUG` | `1` for development. With `0`, `DJANGO_SECRET_KEY` is required |
+| `DJANGO_SECRET_KEY` | Django signing key |
+| `DJANGO_ALLOWED_HOSTS` | Comma-separated host names |
+| `DATA_DIR` | Where the SQLite database and uploads live (`./data` locally, a volume in Docker) |
 | `LLM_PROVIDER` | `gemini` or `replay` (saved answers, no key needed) |
 | `LLM_MODEL` | Model name for the provider |
 | `GEMINI_API_KEY` | API key |
@@ -51,3 +55,12 @@ Check the accounting API is up and behaving (safe to rerun, it resets its data):
 | [docs/features/](docs/features/) | What each feature does |
 | [docs/decisions/](docs/decisions/) | Why we chose X over Y |
 | [specs/ROADMAP.md](specs/ROADMAP.md) | Build order |
+
+## Development
+
+```bash
+uv sync
+uv run --env-file .env python src/manage.py runserver
+uv run pytest
+uv run ruff check .
+```
