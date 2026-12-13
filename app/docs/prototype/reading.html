@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reading invoices — Invoice Automation</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Noto+Sans+JP:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#6B707B}
+a{color:#1F4FBF;text-decoration:none}a:hover{color:#163A8F}
+.t{border-collapse:separate;border-spacing:0;overflow:clip;width:100%;font-size:14px}
+.t th,.t td{padding:9px 14px;border-bottom:1px solid #EAECEF;text-align:left;vertical-align:middle}
+.t thead th{background:#FAFBFC;color:#5A6170;font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.04em}
+.t tbody tr:last-child td,.t tbody tr:last-child th{border-bottom:none}
+.chip{display:inline-block;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap}
+.ok{background:#E3F2E9;color:#16613B}.rev{background:#FDEDD3;color:#7A4300}.blk{background:#FCE4E1;color:#9B1F17}
+.sub{color:#5A6170;font-size:13px}
+@keyframes spin{to{transform:rotate(360deg)}}
+.spin{animation:spin 1s linear infinite}
+</style>
+</head>
+<body>
+<div id="dc-root"></div>
+<template id="dc-tpl">
+<div style="min-height: 100vh; display: flex; flex-wrap: wrap; font-family: Inter, 'Noto Sans JP', system-ui, sans-serif; color: #171A21; background: #6B707B">
+  <nav aria-label="Main" style="flex: 1 1 240px; max-width: 100%; box-sizing: border-box; background: #A9ADB5; padding: 24px 16px; display: flex; flex-direction: column; gap: 28px; color: #3D4452">
+    <div style="display: flex; align-items: center; gap: 10px; padding: 0 8px">
+      <div style="width: 34px; height: 34px; border-radius: 9px; background: #4F6AA8; flex: none"></div>
+      <span style="font-weight: 700; font-size: 16px">Invoice Automation</span>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 4px; font-size: 15px">
+      <span style="min-height: 44px; display: flex; align-items: center; padding: 0 12px; border-radius: 8px; background: #B9C0CE; font-weight: 600">Invoices</span>
+      <span style="min-height: 44px; display: flex; align-items: center; padding: 0 12px">Registration log</span>
+    </div>
+  </nav>
+
+  <div style="flex: 999 1 640px; min-width: 0; padding: 40px 32px 56px; box-sizing: border-box">
+    <div role="dialog" aria-modal="true" aria-labelledby="read-title" style="max-width: 920px; margin: 0 auto; background: #fff; border-radius: 16px; box-shadow: 0 24px 60px rgba(0,0,0,.28); overflow: hidden">
+
+      <div style="padding: 24px 28px 18px; border-bottom: 1px solid #EAECEF; display: flex; gap: 16px; align-items: flex-start; justify-content: space-between">
+        <div>
+          <h1 id="read-title" style="margin: 0; font-size: 22px">{{title}}</h1>
+          <p class="sub" style="margin: 6px 0 0; font-size: 14px">{{subtitle}}</p>
+        </div>
+        <a href="invoices.html" aria-label="Close" style="flex: none; width: 40px; height: 40px; border-radius: 8px; display: flex; align-items: center; justify-content: center; color: #5A6170">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>
+        </a>
+      </div>
+
+      <div style="padding: 18px 28px 0; display: flex; flex-direction: column; gap: 14px">
+        <div>
+          <div style="display: flex; justify-content: space-between; font-size: 13px; font-weight: 600; margin-bottom: 6px">
+            <span>{{doneLabel}}</span><span style="font-variant-numeric: tabular-nums">{{pctLabel}}</span>
+          </div>
+          <div role="progressbar" aria-label="Invoices read" aria-valuemin="0" aria-valuemax="12" aria-valuenow="{{doneCount}}" style="height: 10px; border-radius: 999px; background: #EAECEF; overflow: hidden">
+            <div style="height: 100%; width: {{pctWidth}}; background: #1F4FBF; border-radius: 999px; transition: width .35s"></div>
+          </div>
+        </div>
+
+        <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px">
+          <div style="border: 1px solid #BFE0CC; background: #F3FAF6; border-radius: 10px; padding: 10px 14px; display: flex; align-items: baseline; gap: 10px">
+            <span style="font-size: 22px; font-weight: 700; color: #16613B">{{nReady}}</span><span style="font-size: 13px; font-weight: 600; color: #16613B">Ready to register</span>
+          </div>
+          <div style="border: 1px solid #F1D3A3; background: #FFF8EC; border-radius: 10px; padding: 10px 14px; display: flex; align-items: baseline; gap: 10px">
+            <span style="font-size: 22px; font-weight: 700; color: #7A4300">{{nRev}}</span><span style="font-size: 13px; font-weight: 600; color: #7A4300">Needs review</span>
+          </div>
+          <div style="border: 1px solid #F0C4BF; background: #FFF5F4; border-radius: 10px; padding: 10px 14px; display: flex; align-items: baseline; gap: 10px">
+            <span style="font-size: 22px; font-weight: 700; color: #9B1F17">{{nBlk}}</span><span style="font-size: 13px; font-weight: 600; color: #9B1F17">Can’t register</span>
+          </div>
+        </div>
+
+        <ol aria-label="What happens to each invoice" style="margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 8px 22px; font-size: 13px; color: #3D4452">
+          <li style="display: flex; align-items: center; gap: 8px"><span style="width: 22px; height: 6px; border-radius: 3px; background: #1F4FBF"></span><b>1 Upload</b></li>
+          <li style="display: flex; align-items: center; gap: 8px"><span style="width: 22px; height: 6px; border-radius: 3px; background: #1F4FBF"></span><b>2 AI reads</b> supplier, dates, line items</li>
+          <li style="display: flex; align-items: center; gap: 8px"><span style="width: 22px; height: 6px; border-radius: 3px; background: #1F4FBF"></span><b>3 System checks</b> totals, supplier, duplicates</li>
+        </ol>
+
+        <div style="border: 1px solid #EAECEF; border-radius: 10px; overflow-x: auto">
+          <table class="t">
+            <thead>
+              <tr>
+                <th scope="col" style="width: 22%">File</th>
+                <th scope="col" style="width: 22%">Progress</th>
+                <th scope="col">Status</th>
+                <th scope="col" style="width: 17%; text-align: right">Amount</th>
+              </tr>
+            </thead>
+            <tbody>
+              <template data-for list="{{rows}}" as="r" hint-placeholder-count="12">
+                <tr style="background: {{r.rowBg}}">
+                  <th scope="row" style="font-weight: 600">{{r.name}}</th>
+                  <td>
+                    <div style="display: flex; gap: 4px" aria-label="{{r.stepAria}}">
+                      <span style="flex: 1; height: 6px; border-radius: 3px; background: {{r.seg1}}"></span>
+                      <span style="flex: 1; height: 6px; border-radius: 3px; background: {{r.seg2}}"></span>
+                      <span style="flex: 1; height: 6px; border-radius: 3px; background: {{r.seg3}}"></span>
+                    </div>
+                  </td>
+                  <td>
+                    <template data-if value="{{r.busy}}" hint-placeholder-val="{{ false }}">
+                      <span style="display: inline-flex; align-items: center; gap: 8px; color: #1F4FBF; font-weight: 500">
+                        <svg class="spin" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M21 12a9 9 0 1 1-9-9"></path></svg>{{r.busyText}}
+                      </span>
+                    </template>
+                    <template data-if value="{{r.waiting}}" hint-placeholder-val="{{ true }}">
+                      <span class="sub">Waiting</span>
+                    </template>
+                    <template data-if value="{{r.isOk}}" hint-placeholder-val="{{ false }}">
+                      <span style="display: inline-flex; align-items: center; gap: 10px"><span class="chip ok">Ready</span><span>{{r.detail}}</span></span>
+                    </template>
+                    <template data-if value="{{r.isRev}}" hint-placeholder-val="{{ false }}">
+                      <span style="display: inline-flex; align-items: center; gap: 10px"><span class="chip rev">Needs review</span><span>{{r.detail}}</span></span>
+                    </template>
+                    <template data-if value="{{r.isBlk}}" hint-placeholder-val="{{ false }}">
+                      <span style="display: inline-flex; align-items: center; gap: 10px"><span class="chip blk">Can’t register</span><span>{{r.detail}}</span></span>
+                    </template>
+                  </td>
+                  <td style="text-align: right; font-variant-numeric: tabular-nums">{{r.amount}}</td>
+                </tr>
+              </template>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div style="margin-top: 18px; padding: 16px 28px; border-top: 1px solid #EAECEF; background: #FAFBFC; display: flex; flex-wrap: wrap; gap: 12px; align-items: center">
+        <span class="sub" style="margin-right: auto">{{footNote}}</span>
+        <template data-if value="{{running}}" hint-placeholder-val="{{ true }}">
+          <a href="invoices.html" style="height: 46px; padding: 0 20px; border-radius: 8px; border: 1px solid #D6D9DE; background: #fff; color: #171A21; font-weight: 600; display: inline-flex; align-items: center">Continue in background</a>
+          <span aria-disabled="true" style="height: 46px; padding: 0 22px; border-radius: 8px; background: #AEB6C6; color: #fff; font-weight: 600; display: inline-flex; align-items: center">See results</span>
+        </template>
+        <template data-if value="{{finished}}" hint-placeholder-val="{{ false }}">
+          <a href="confirm.html" style="height: 46px; padding: 0 22px; border-radius: 8px; background: #1F4FBF; color: #fff; font-weight: 600; display: inline-flex; align-items: center; gap: 8px">See results &amp; confirm
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg>
+          </a>
+        </template>
+      </div>
+    </div>
+  </div>
+</div>
+</template>
+<script type="text/x-dc" id="dc-logic">
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { tick: 0 };
+  }
+  componentDidMount() {
+    this.timer = setInterval(() => {
+      if (this.state.tick >= 17) { clearInterval(this.timer); return; }
+      this.setState({ tick: this.state.tick + 1 });
+    }, 450);
+  }
+  componentWillUnmount() {
+    clearInterval(this.timer);
+  }
+  renderVals() {
+    const FILES = [
+      { name: 'invoice_01.pdf', res: 'ok', detail: 'YM-2026-0107', yen: 334400 },
+      { name: 'invoice_02.pdf', res: 'ok', detail: 'OSK-26-0112 · 2 pages', yen: 1560988 },
+      { name: 'invoice_03.pdf', res: 'ok', detail: 'TF-2026-0115', yen: 125357 },
+      { name: 'invoice_04.jpg', res: 'ok', detail: 'SATO-260118', yen: 240900 },
+      { name: 'invoice_05.jpg', res: 'ok', detail: 'MIT-2026-011', yen: 436700 },
+      { name: 'invoice_06.jpg', res: 'ok', detail: 'YM-2026-0122', yen: 102300 },
+      { name: 'invoice_07.jpg', res: 'blk', detail: 'Same as invoice_01', yen: 334400 },
+      { name: 'invoice_08.jpg', res: 'rev', detail: 'Due date changed by hand', yen: 118936 },
+      { name: 'invoice_09.pdf', res: 'rev', detail: 'Printed total ¥1 off', yen: 147497 },
+      { name: 'invoice_10.jpg', res: 'blk', detail: 'Supplier not found', yen: 214280 },
+      { name: 'invoice_11.jpg', res: 'ok', detail: 'SATO-260205', yen: 125070 },
+      { name: 'invoice_12.jpg', res: 'ok', detail: 'MIT-2026-014', yen: 594000 }
+    ];
+    const yen = (n) => '¥' + n.toLocaleString('en-US');
+    const tick = this.state.tick;
+    const BLUE = '#1F4FBF', GREY = '#E1E4EA';
+    let done = 0, nReady = 0, nRev = 0, nBlk = 0;
+    const rows = FILES.map((f, i) => {
+      const s = tick - i;
+      const stage = s <= 0 ? 0 : s === 1 ? 1 : s <= 3 ? 2 : s === 4 ? 3 : 4;
+      const fin = stage === 4;
+      if (fin) {
+        done++;
+        if (f.res === 'ok') nReady++;
+        if (f.res === 'rev') nRev++;
+        if (f.res === 'blk') nBlk++;
+      }
+      const busyText = stage === 1 ? 'Uploading…' : stage === 2 ? 'AI is reading…' : 'Checking…';
+      return {
+        name: f.name,
+        seg1: stage >= 1 ? BLUE : GREY,
+        seg2: stage >= 2 ? BLUE : GREY,
+        seg3: stage >= 3 ? BLUE : GREY,
+        stepAria: fin ? 'All steps done' : stage === 0 ? 'Not started' : 'Step ' + stage + ' of 3',
+        waiting: stage === 0,
+        busy: stage >= 1 && stage <= 3,
+        busyText: busyText,
+        isOk: fin && f.res === 'ok',
+        isRev: fin && f.res === 'rev',
+        isBlk: fin && f.res === 'blk',
+        detail: f.detail,
+        amount: fin ? yen(f.yen) : '—',
+        rowBg: stage >= 1 && stage <= 3 ? '#F7F9FF' : '#fff'
+      };
+    });
+    const finished = done === FILES.length;
+    const pct = Math.round((done / FILES.length) * 100);
+    return {
+      rows,
+      doneCount: done,
+      nReady, nRev, nBlk,
+      running: !finished,
+      finished,
+      title: finished ? 'All 12 invoices read' : 'Reading 12 invoices…',
+      subtitle: finished
+        ? 'Every invoice has been read and checked. Next, confirm which ones to register.'
+        : 'Each file is uploaded, read by the AI, then checked by the system. You can keep working meanwhile.',
+      doneLabel: done + ' of 12 done',
+      pctLabel: pct + '%',
+      pctWidth: pct + '%',
+      footNote: finished ? 'Nothing has been sent to the accounting system yet.' : 'Reading continues if you close this window.'
+    };
+  }
+}
+</script>
+<script src="assets/dc-lite.js"></script>
+</body>
+</html>

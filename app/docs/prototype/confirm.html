@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Upload results — Invoice Automation</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Noto+Sans+JP:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#6B707B}
+a{color:#1F4FBF;text-decoration:none}a:hover{color:#163A8F}
+.t{border-collapse:separate;border-spacing:0;overflow:clip;width:100%;font-size:14px}
+.t th,.t td{padding:10px 14px;border-bottom:1px solid #EAECEF;text-align:left;vertical-align:middle}
+.t tbody tr:last-child td,.t tbody tr:last-child th{border-bottom:none}
+.jp{font-family:'Noto Sans JP',Inter,sans-serif}
+.sub{color:#5A6170;font-size:13px}
+</style>
+</head>
+<body>
+<div id="dc-root"></div>
+<template id="dc-tpl">
+<div style="min-height: 100vh; display: flex; flex-wrap: wrap; font-family: Inter, 'Noto Sans JP', system-ui, sans-serif; color: #171A21; background: #6B707B">
+  <nav aria-label="Main" style="flex: 1 1 240px; max-width: 100%; box-sizing: border-box; background: #A9ADB5; padding: 24px 16px; display: flex; flex-direction: column; gap: 28px; color: #3D4452">
+    <div style="display: flex; align-items: center; gap: 10px; padding: 0 8px">
+      <div style="width: 34px; height: 34px; border-radius: 9px; background: #4F6AA8; flex: none"></div>
+      <span style="font-weight: 700; font-size: 16px">Invoice Automation</span>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 4px; font-size: 15px">
+      <span style="min-height: 44px; display: flex; align-items: center; padding: 0 12px; border-radius: 8px; background: #B9C0CE; font-weight: 600">Invoices</span>
+      <span style="min-height: 44px; display: flex; align-items: center; padding: 0 12px">Registration log</span>
+    </div>
+  </nav>
+
+  <div style="flex: 999 1 640px; min-width: 0; padding: 40px 32px 56px; box-sizing: border-box">
+    <div role="dialog" aria-modal="true" aria-labelledby="dlg-title" style="max-width: 920px; margin: 0 auto; background: #fff; border-radius: 16px; box-shadow: 0 24px 60px rgba(0,0,0,.28); overflow: hidden">
+
+      <template data-if value="{{notDone}}" hint-placeholder-val="{{ true }}">
+        <div style="padding: 24px 28px 18px; border-bottom: 1px solid #EAECEF; display: flex; gap: 16px; align-items: flex-start; justify-content: space-between">
+          <div>
+            <h1 id="dlg-title" style="margin: 0; font-size: 22px">12 invoices read — please confirm</h1>
+            <p class="sub" style="margin: 6px 0 0; font-size: 14px">Nothing has been sent to the accounting system yet. You decide what gets registered.</p>
+          </div>
+          <a href="invoices.html" aria-label="Close" style="flex: none; width: 40px; height: 40px; border-radius: 8px; display: flex; align-items: center; justify-content: center; color: #5A6170">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>
+          </a>
+        </div>
+
+        <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; padding: 18px 28px 6px">
+          <div style="border: 1px solid #BFE0CC; background: #F3FAF6; border-radius: 10px; padding: 12px 14px">
+            <div style="font-size: 24px; font-weight: 700; color: #16613B">8</div><div style="font-size: 13px; font-weight: 600; color: #16613B">Ready to register</div>
+          </div>
+          <div style="border: 1px solid #F1D3A3; background: #FFF8EC; border-radius: 10px; padding: 12px 14px">
+            <div style="font-size: 24px; font-weight: 700; color: #7A4300">2</div><div style="font-size: 13px; font-weight: 600; color: #7A4300">Needs review</div>
+          </div>
+          <div style="border: 1px solid #F0C4BF; background: #FFF5F4; border-radius: 10px; padding: 12px 14px">
+            <div style="font-size: 24px; font-weight: 700; color: #9B1F17">2</div><div style="font-size: 13px; font-weight: 600; color: #9B1F17">Can’t register</div>
+          </div>
+        </div>
+
+        <div style="padding: 14px 28px 4px; display: flex; flex-direction: column; gap: 18px">
+          <section aria-label="Ready to register">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px">
+              <h2 style="margin: 0; font-size: 15px; color: #16613B">✓ Ready to register — all checks passed</h2>
+              <span class="sub">Untick any you want to hold back</span>
+            </div>
+            <div style="border: 1px solid #EAECEF; border-radius: 10px; overflow: hidden">
+              <table class="t">
+                <tbody>
+                  <template data-for list="{{ready}}" as="r" hint-placeholder-count="8">
+                    <tr>
+                      <td style="width: 6%"><input type="checkbox" checked="{{r.checked}}" onChange="{{r.toggle}}" aria-label="Register {{r.no}}" style="width: 18px; height: 18px"></td>
+                      <th scope="row" style="width: 22%; font-weight: 600">{{r.no}}</th>
+                      <td class="jp" style="width: 32%">{{r.supplier}}</td>
+                      <td class="sub" style="width: 24%">{{r.note}}</td>
+                      <td style="width: 16%; text-align: right; font-variant-numeric: tabular-nums">{{r.amount}}</td>
+                    </tr>
+                  </template>
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <section aria-label="Needs review">
+            <h2 style="margin: 0 0 8px; font-size: 15px; color: #7A4300">! Needs review — fix one detail, then register</h2>
+            <div style="border: 1px solid #F1D3A3; border-radius: 10px; overflow: hidden">
+              <table class="t">
+                <tbody>
+                  <tr>
+                    <th scope="row" style="width: 22%; font-weight: 600">TF-2026-0125</th>
+                    <td class="jp" style="width: 30%">東京フーズ株式会社</td>
+                    <td style="width: 32%">Due date was changed by hand</td>
+                    <td style="width: 16%; text-align: right"><a href="review.html" style="display: inline-block; padding: 8px 14px; border-radius: 8px; background: #FDEDD3; color: #7A4300; font-weight: 600; font-size: 13px">Fix →</a></td>
+                  </tr>
+                  <tr>
+                    <th scope="row" style="font-weight: 600">OSK-26-0128</th>
+                    <td class="jp">大阪機械工業株式会社</td>
+                    <td>Printed total is ¥1 off</td>
+                    <td style="text-align: right"><a href="review.html" style="display: inline-block; padding: 8px 14px; border-radius: 8px; background: #FDEDD3; color: #7A4300; font-weight: 600; font-size: 13px">Fix →</a></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <section aria-label="Can't register">
+            <h2 style="margin: 0 0 8px; font-size: 15px; color: #9B1F17">✕ Can’t register — will not be sent</h2>
+            <div style="border: 1px solid #F0C4BF; border-radius: 10px; overflow: hidden">
+              <table class="t">
+                <tbody>
+                  <tr>
+                    <th scope="row" style="width: 22%; font-weight: 600">YM-2026-0107</th>
+                    <td class="jp" style="width: 30%">株式会社山田製作所</td>
+                    <td style="width: 32%">Uploaded twice (same as invoice_01)</td>
+                    <td style="width: 16%; text-align: right"><a href="cant-register.html" style="font-weight: 600; font-size: 13px">Details</a></td>
+                  </tr>
+                  <tr>
+                    <th scope="row" style="font-weight: 600">SSL-2026-0203</th>
+                    <td class="jp">新星ロジスティクス株式会社</td>
+                    <td>Supplier not in the accounting system</td>
+                    <td style="text-align: right"><a href="cant-register.html" style="font-weight: 600; font-size: 13px">Details</a></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+
+        <div style="margin-top: 18px; padding: 16px 28px; border-top: 1px solid #EAECEF; background: #FAFBFC; display: flex; flex-wrap: wrap; gap: 12px; align-items: center">
+          <span class="sub" style="margin-right: auto">Not now keeps them as “Ready” — you can register later.</span>
+          <a href="invoices.html" style="height: 46px; padding: 0 20px; border-radius: 8px; border: 1px solid #D6D9DE; background: #fff; color: #171A21; font-weight: 600; display: inline-flex; align-items: center">Not now</a>
+          <button type="button" onClick="{{register}}" disabled="{{nothingSelected}}" style="height: 46px; padding: 0 22px; border-radius: 8px; border: none; background: {{btnBg}}; color: #fff; font: inherit; font-weight: 600">{{btnLabel}}</button>
+        </div>
+      </template>
+
+      <template data-if value="{{done}}" hint-placeholder-val="{{ false }}">
+        <div style="padding: 48px 40px; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 14px">
+          <div style="width: 64px; height: 64px; border-radius: 50%; background: #E3F2E9; display: flex; align-items: center; justify-content: center">
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#16613B" stroke-width="2.5" aria-hidden="true"><path d="M5 12l5 5 9-10"></path></svg>
+          </div>
+          <h1 style="margin: 0; font-size: 24px">{{doneTitle}}</h1>
+          <p class="sub" style="margin: 0; font-size: 15px">{{doneSub}}</p>
+          <div style="margin-top: 8px; background: #FFF8EC; border: 1px solid #F1D3A3; border-radius: 10px; padding: 14px 18px; font-size: 14px; max-width: 460px">
+            <b>2 invoices still need your fix</b> before they can be registered.
+          </div>
+          <div style="display: flex; gap: 12px; margin-top: 8px; flex-wrap: wrap; justify-content: center">
+            <a href="invoices.html" style="height: 46px; padding: 0 20px; border-radius: 8px; border: 1px solid #D6D9DE; color: #171A21; font-weight: 600; display: inline-flex; align-items: center">Back to invoices</a>
+            <a href="review.html" style="height: 46px; padding: 0 22px; border-radius: 8px; background: #1F4FBF; color: #fff; font-weight: 600; display: inline-flex; align-items: center">Fix the 2 invoices</a>
+          </div>
+        </div>
+      </template>
+    </div>
+  </div>
+</div>
+</template>
+<script type="text/x-dc" id="dc-logic">
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { off: {}, done: false };
+  }
+  renderVals() {
+    const READY = [
+      { id: 1, no: 'YM-2026-0107', supplier: '株式会社山田製作所', note: 'Units not printed → 式', yen: 334400 },
+      { id: 2, no: 'OSK-26-0112', supplier: '大阪機械工業株式会社', note: '26 items on 2 pages', yen: 1560988 },
+      { id: 3, no: 'TF-2026-0115', supplier: '東京フーズ株式会社', note: '8% and 10% tax', yen: 125357 },
+      { id: 4, no: 'SATO-260118', supplier: '有限会社佐藤商店', note: 'Receipt stamp ignored', yen: 240900 },
+      { id: 5, no: 'MIT-2026-011', supplier: 'みらいITソリューションズ株式会社', note: '', yen: 436700 },
+      { id: 6, no: 'YM-2026-0122', supplier: '株式会社山田製作所', note: 'Printed as ヤマダ製作所', yen: 102300 },
+      { id: 11, no: 'SATO-260205', supplier: '有限会社佐藤商店', note: '令和8年 → 2026', yen: 125070 },
+      { id: 12, no: 'MIT-2026-014', supplier: 'みらいITソリューションズ株式会社', note: 'Includes −¥30,000 discount', yen: 594000 }
+    ];
+    const yen = (n) => '¥' + n.toLocaleString('en-US');
+    const off = this.state.off;
+    const picked = READY.filter((r) => !off[r.id]);
+    const total = picked.reduce((s, r) => s + r.yen, 0);
+    const n = picked.length;
+    return {
+      ready: READY.map((r) => ({
+        ...r,
+        amount: yen(r.yen),
+        checked: !off[r.id],
+        toggle: () => this.setState({ off: { ...off, [r.id]: !off[r.id] } })
+      })),
+      nothingSelected: n === 0,
+      btnBg: n === 0 ? '#AEB6C6' : '#1F4FBF',
+      btnLabel: n === 0 ? 'Select invoices to register' : 'Register ' + n + ' invoice' + (n === 1 ? '' : 's') + ' · ' + yen(total),
+      register: () => this.setState({ done: true }),
+      done: this.state.done,
+      notDone: !this.state.done,
+      doneTitle: n + ' invoice' + (n === 1 ? '' : 's') + ' registered',
+      doneSub: 'Accepted by the accounting system · ' + yen(total) + ' in total'
+    };
+  }
+}
+</script>
+<script src="assets/dc-lite.js"></script>
+</body>
+</html>

@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Invoice Automation — UI prototype</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F6F7F9;font-family:Inter,system-ui,sans-serif;color:#171A21}
+main{max-width:860px;margin:0 auto;padding:48px 24px 64px}
+h1{margin:0;font-size:30px}
+p{color:#5A6170;line-height:1.55}
+.start{display:inline-flex;align-items:center;height:46px;padding:0 22px;border-radius:8px;background:#1F4FBF;color:#fff;font-weight:600;text-decoration:none}
+ol{list-style:none;margin:28px 0 0;padding:0;display:flex;flex-direction:column;gap:10px}
+li a{display:flex;gap:16px;align-items:baseline;background:#fff;border:1px solid #EAECEF;border-radius:10px;padding:14px 18px;color:inherit;text-decoration:none}
+li a:hover{border-color:#1F4FBF}
+.n{flex:none;width:26px;font-weight:700;color:#1F4FBF}
+.t{font-weight:600}
+.d{color:#5A6170;font-size:14px;margin-top:2px}
+.note{margin-top:28px;font-size:13px}
+</style>
+</head>
+<body>
+<main>
+  <h1>Invoice Automation — UI prototype</h1>
+  <p>A clickable, static mock of the screens. The data is the 12 sample invoices with their expected outcomes. Nothing here calls the AI or the accounting system.</p>
+  <a class="start" href="invoices.html">Start the flow →</a>
+  <ol>
+    <li><a href="invoices.html"><span class="n">1</span><span><span class="t">Invoices</span><div class="d">Home page: status cards, filters and every invoice with its status.</div></span></a></li>
+    <li><a href="upload.html"><span class="n">2</span><span><span class="t">Upload invoices</span><div class="d">Drop or choose many files at once. Remove any before uploading.</div></span></a></li>
+    <li><a href="reading.html"><span class="n">3</span><span><span class="t">AI reads &amp; checks each file</span><div class="d">Live progress per file: upload → AI reads → system checks → result.</div></span></a></li>
+    <li><a href="confirm.html"><span class="n">4</span><span><span class="t">Confirm &amp; register</span><div class="d">Register the ready ones in one click, or “Not now”. Untick any to hold back.</div></span></a></li>
+    <li><a href="review.html"><span class="n">5</span><span><span class="t">Fix an invoice</span><div class="d">Original next to the extracted data. Choose the due date, then approve.</div></span></a></li>
+    <li><a href="cant-register.html"><span class="n">6</span><span><span class="t">Can’t register</span><div class="d">Duplicate of an already-registered invoice; supplier not in the master.</div></span></a></li>
+    <li><a href="log.html"><span class="n">7</span><span><span class="t">Registration log</span><div class="d">Everything handled, newest first: registered, waiting, or not sent and why.</div></span></a></li>
+  </ol>
+  <p class="note">Open this file in a browser. No server needed.</p>
+</main>
+</body>
+</html>

@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Upload invoices — Invoice Automation</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Noto+Sans+JP:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#6B707B}
+a{color:#1F4FBF;text-decoration:none}a:hover{color:#163A8F}
+.sub{color:#5A6170;font-size:13px}
+</style>
+</head>
+<body>
+<div id="dc-root"></div>
+<template id="dc-tpl">
+<div style="min-height: 100vh; display: flex; flex-wrap: wrap; font-family: Inter, 'Noto Sans JP', system-ui, sans-serif; color: #171A21; background: #6B707B">
+  <nav aria-label="Main" style="flex: 1 1 240px; max-width: 100%; box-sizing: border-box; background: #A9ADB5; padding: 24px 16px; display: flex; flex-direction: column; gap: 28px; color: #3D4452">
+    <div style="display: flex; align-items: center; gap: 10px; padding: 0 8px">
+      <div style="width: 34px; height: 34px; border-radius: 9px; background: #4F6AA8; flex: none"></div>
+      <span style="font-weight: 700; font-size: 16px">Invoice Automation</span>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 4px; font-size: 15px">
+      <span style="min-height: 44px; display: flex; align-items: center; padding: 0 12px; border-radius: 8px; background: #B9C0CE; font-weight: 600">Invoices</span>
+      <span style="min-height: 44px; display: flex; align-items: center; padding: 0 12px">Registration log</span>
+    </div>
+  </nav>
+
+  <div style="flex: 999 1 640px; min-width: 0; padding: 40px 32px 56px; box-sizing: border-box">
+    <div role="dialog" aria-modal="true" aria-labelledby="pick-title" style="max-width: 920px; margin: 0 auto; background: #fff; border-radius: 16px; box-shadow: 0 24px 60px rgba(0,0,0,.28); overflow: hidden">
+
+      <div style="padding: 24px 28px 18px; border-bottom: 1px solid #EAECEF; display: flex; gap: 16px; align-items: flex-start; justify-content: space-between">
+        <div>
+          <h1 id="pick-title" style="margin: 0; font-size: 22px">Upload invoices</h1>
+          <p class="sub" style="margin: 6px 0 0; font-size: 14px">Add as many as you like at once. The AI reads them, then you confirm before anything is registered.</p>
+        </div>
+        <a href="invoices.html" aria-label="Close" style="flex: none; width: 40px; height: 40px; border-radius: 8px; display: flex; align-items: center; justify-content: center; color: #5A6170">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>
+        </a>
+      </div>
+
+      <div style="padding: 20px 28px 8px; display: flex; flex-direction: column; gap: 18px">
+        <div style="border: 2px dashed #B7C6EA; background: #F5F8FF; border-radius: 12px; padding: 26px 20px; display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center">
+          <div style="width: 52px; height: 52px; border-radius: 50%; background: #EAF0FC; display: flex; align-items: center; justify-content: center; color: #1F4FBF">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"></path></svg>
+          </div>
+          <div style="font-size: 16px; font-weight: 600">Drag invoice files here</div>
+          <div class="sub">PDF, JPG or PNG — typed, scanned or photographed</div>
+          <label style="position: relative; margin-top: 4px; height: 42px; padding: 0 18px; border-radius: 8px; border: 1px solid #1F4FBF; color: #1F4FBF; font-weight: 600; font-size: 14px; display: inline-flex; align-items: center; cursor: pointer">
+            Choose files
+            <input type="file" multiple accept=".pdf,.jpg,.jpeg,.png" style="position: absolute; width: 1px; height: 1px; opacity: 0">
+          </label>
+        </div>
+
+        <section aria-labelledby="sel-title">
+          <div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 10px">
+            <h2 id="sel-title" style="margin: 0; font-size: 15px">{{countLabel}}</h2>
+            <span class="sub">{{sizeLabel}}</span>
+          </div>
+          <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+            <template data-for list="{{files}}" as="f" hint-placeholder-count="12">
+              <div style="display: flex; align-items: center; gap: 12px; border: 1px solid #EAECEF; border-radius: 10px; padding: 8px 8px 8px 12px">
+                <span style="flex: none; width: 40px; height: 40px; border-radius: 8px; background: {{f.badgeBg}}; color: {{f.badgeInk}}; font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center">{{f.kind}}</span>
+                <div style="flex: 1; min-width: 0">
+                  <div style="font-size: 14px; font-weight: 600">{{f.name}}</div>
+                  <div class="sub">{{f.meta}}</div>
+                </div>
+                <button type="button" onClick="{{f.remove}}" aria-label="Remove {{f.name}}" style="flex: none; width: 40px; height: 40px; border: none; background: transparent; border-radius: 8px; color: #5A6170; display: flex; align-items: center; justify-content: center; cursor: pointer">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>
+                </button>
+              </div>
+            </template>
+          </div>
+        </section>
+      </div>
+
+      <div style="margin-top: 18px; padding: 16px 28px; border-top: 1px solid #EAECEF; background: #FAFBFC; display: flex; flex-wrap: wrap; gap: 12px; align-items: center">
+        <span class="sub" style="margin-right: auto">Nothing is sent to the accounting system in this step.</span>
+        <a href="invoices.html" style="height: 46px; padding: 0 20px; border-radius: 8px; border: 1px solid #D6D9DE; background: #fff; color: #171A21; font-weight: 600; display: inline-flex; align-items: center">Cancel</a>
+        <a href="reading.html" style="height: 46px; padding: 0 22px; border-radius: 8px; background: #1F4FBF; color: #fff; font-weight: 600; display: inline-flex; align-items: center; gap: 8px">{{goLabel}}
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg>
+        </a>
+      </div>
+    </div>
+  </div>
+</div>
+</template>
+<script type="text/x-dc" id="dc-logic">
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { gone: {} };
+  }
+  renderVals() {
+    const FILES = [
+      { id: 1, name: 'invoice_01.pdf', kb: 3.4, pages: 1 },
+      { id: 2, name: 'invoice_02.pdf', kb: 5.2, pages: 2 },
+      { id: 3, name: 'invoice_03.pdf', kb: 3.6, pages: 1 },
+      { id: 4, name: 'invoice_04.jpg', kb: 78 },
+      { id: 5, name: 'invoice_05.jpg', kb: 126 },
+      { id: 6, name: 'invoice_06.jpg', kb: 70 },
+      { id: 7, name: 'invoice_07.jpg', kb: 67 },
+      { id: 8, name: 'invoice_08.jpg', kb: 99 },
+      { id: 9, name: 'invoice_09.pdf', kb: 82, pages: 1, scan: true },
+      { id: 10, name: 'invoice_10.jpg', kb: 72 },
+      { id: 11, name: 'invoice_11.jpg', kb: 80 },
+      { id: 12, name: 'invoice_12.jpg', kb: 105 }
+    ];
+    const gone = this.state.gone;
+    const left = FILES.filter((f) => !gone[f.id]);
+    const n = left.length;
+    const kb = left.reduce((s, f) => s + f.kb, 0);
+    return {
+      files: left.map((f) => {
+        const pdf = f.name.endsWith('.pdf');
+        const what = pdf ? (f.scan ? 'scanned PDF' : 'PDF') + ' · ' + f.pages + (f.pages === 1 ? ' page' : ' pages') : 'Photo / scan';
+        return {
+          ...f,
+          kind: pdf ? 'PDF' : 'JPG',
+          badgeBg: pdf ? '#FCE4E1' : '#E6EEFB',
+          badgeInk: pdf ? '#9B1F17' : '#1F4FBF',
+          meta: what + ' · ' + f.kb + ' KB',
+          remove: () => this.setState({ gone: { ...gone, [f.id]: true } })
+        };
+      }),
+      countLabel: n + ' file' + (n === 1 ? '' : 's') + ' selected',
+      sizeLabel: (kb / 1024).toFixed(1) + ' MB in total',
+      goLabel: n === 0 ? 'Choose files first' : 'Upload & read ' + n + ' invoice' + (n === 1 ? '' : 's')
+    };
+  }
+}
+</script>
+<script src="assets/dc-lite.js"></script>
+</body>
+</html>
