@@ -15,7 +15,7 @@ We could use `pdfplumber` for text PDFs and OCR for scans. But both only give a 
 If cost becomes a problem, we can extract text from PDFs in code and only use the LLM to label fields. For a high-volume supplier with a fixed layout, we can use a template instead. Neither changes the checks.
 
 ## Two examples
-**Due date changed by hand (invoice_08).** The LLM returns the printed date (2026/2/25) and notes a handwritten "3/15" next to it. The code sees handwriting on a field we send, so the invoice goes to Needs review. A person picks the date.
+**Due date changed by hand (invoice_08).** The LLM returns the printed date (2026年2月25日) and lists the red-ink correction as a handwritten mark. It misreads "3/15" and attaches the mark to the bank account line, which the ink overlaps. The code does not trust that placement: any handwritten correction (変更, 訂正, →) sends the invoice to Needs review. A person picks the date.
 
 **Total is ¥1 off (invoice_09).** The LLM copies the lines, tax and printed total. The code adds them up, gets ¥147,496, and sees ¥147,497 on the paper, so it goes to Needs review.
 

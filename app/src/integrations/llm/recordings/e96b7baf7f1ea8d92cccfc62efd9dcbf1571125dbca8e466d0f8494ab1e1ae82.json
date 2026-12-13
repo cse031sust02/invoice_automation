@@ -1,0 +1,52 @@
+{
+  "filename": "invoice_04.jpg",
+  "sha256": "e96b7baf7f1ea8d92cccfc62efd9dcbf1571125dbca8e466d0f8494ab1e1ae82",
+  "provider": "gemini",
+  "model": "gemini-3.6-flash",
+  "recorded_at": "2026-12-13T08:54:14+00:00",
+  "input_tokens": 1581,
+  "output_tokens": 1803,
+  "duration_ms": 54223,
+  "response": {
+    "supplier_name": "有限会社佐藤商店",
+    "supplier_registration_no": "T2020002000202",
+    "invoice_number": "SATO-260118",
+    "issue_date": "2026/01/18",
+    "due_date": "2026/03/31",
+    "subtotal": "¥219,000",
+    "tax_total": "¥21,900",
+    "total": "¥240,900",
+    "lines": [
+      {
+        "description": "事務用品セット",
+        "quantity": "15",
+        "unit": "セット",
+        "unit_price": "4,800",
+        "amount": "¥72,000",
+        "tax_rate": null
+      },
+      {
+        "description": "コピー用紙 A4",
+        "quantity": "60",
+        "unit": "箱",
+        "unit_price": "2,450",
+        "amount": "¥147,000",
+        "tax_rate": null
+      }
+    ],
+    "tax_breakdown": [
+      {
+        "rate": "10%",
+        "taxable_amount": "219,000",
+        "tax": "¥21,900"
+      }
+    ],
+    "handwritten_marks": [
+      {
+        "text": "受領 1/20 経理",
+        "near_field": "other",
+        "description": "Receipt stamp with handwritten date 1/20 and department stamp"
+      }
+    ]
+  }
+}

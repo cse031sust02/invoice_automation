@@ -1,0 +1,46 @@
+{
+  "filename": "invoice_10.jpg",
+  "sha256": "678b89743f76d18ee21a2d6c046419411d2b10013ad1c2bf7abf211ecf57b310",
+  "provider": "gemini",
+  "model": "gemini-3.6-flash",
+  "recorded_at": "2026-12-13T08:56:56+00:00",
+  "input_tokens": 1581,
+  "output_tokens": 1410,
+  "duration_ms": 6795,
+  "response": {
+    "supplier_name": "新星ロジスティクス株式会社",
+    "supplier_registration_no": "T9090009000909",
+    "invoice_number": "SSL-2026-0203",
+    "issue_date": "2026年2月3日",
+    "due_date": "2026年3月31日",
+    "subtotal": "194,800",
+    "tax_total": "19,480",
+    "total": "214,280",
+    "lines": [
+      {
+        "description": "倉庫保管料（1月分）",
+        "quantity": null,
+        "unit": "式",
+        "unit_price": null,
+        "amount": "120,000",
+        "tax_rate": null
+      },
+      {
+        "description": "入出庫作業",
+        "quantity": "340",
+        "unit": "件",
+        "unit_price": "220",
+        "amount": "74,800",
+        "tax_rate": null
+      }
+    ],
+    "tax_breakdown": [
+      {
+        "rate": "10%",
+        "taxable_amount": "194,800",
+        "tax": "19,480"
+      }
+    ],
+    "handwritten_marks": []
+  }
+}

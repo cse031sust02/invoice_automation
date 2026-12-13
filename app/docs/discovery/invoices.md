@@ -24,5 +24,6 @@
 - Layouts differ by supplier, so we use an LLM that reads images rather than templates per supplier.
 - Scans and image-only PDFs are common, so we cannot rely on a PDF text layer.
 - Handwriting can change data (08) or be harmless (04). The LLM reports it; the rules decide.
+- The LLM can attach handwriting to the wrong field (08: every Gemini Flash model tried put the due-date change on the bank account). Rules must not rely on where the LLM says a mark is.
 - A printed total can be wrong (09). We must compare printed and calculated totals ourselves.
 - Duplicates happen even within one upload (07). Check the batch, our records and the accounting system.

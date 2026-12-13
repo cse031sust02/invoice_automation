@@ -25,11 +25,10 @@ Human ─── upload files ──> web ── save, status UPLOADED
                                         │
                                         ▼
                                      worker
-                                 1. PDF pages → images
-                                 2. LLM transcribes → raw fields
-                                 3. Rules normalize (dates, ¥, units, tax codes)
-                                 4. Rules check ──── GET /partners, GET /invoices ──> accounting-api
-                                 5. Status: READY / NEEDS_REVIEW / CANNOT_REGISTER
+                                 1. LLM transcribes the file (PDF or image) → raw fields
+                                 2. Rules normalize (dates, ¥, units, tax codes)
+                                 3. Rules check ──── GET /partners, GET /invoices ──> accounting-api
+                                 4. Status: READY / NEEDS_REVIEW / CANNOT_REGISTER
                                         │
 Human <─── progress, then confirm dialog
 Human ─── "Register N" ──> web ── POST /invoices ──────────────────────> accounting-api

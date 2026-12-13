@@ -1,0 +1,46 @@
+{
+  "filename": "invoice_06.jpg",
+  "sha256": "9e73f7a8693b6ab25d4335f6ffc15645ff795381ce654d5def6a634e4f763353",
+  "provider": "gemini",
+  "model": "gemini-3.6-flash",
+  "recorded_at": "2026-12-13T08:55:11+00:00",
+  "input_tokens": 1581,
+  "output_tokens": 1146,
+  "duration_ms": 39878,
+  "response": {
+    "supplier_name": "ヤマダ製作所",
+    "supplier_registration_no": "T1010001000101",
+    "invoice_number": "YM-2026-0122",
+    "issue_date": "2026年1月22日",
+    "due_date": "2026年2月28日",
+    "subtotal": "93,000",
+    "tax_total": "9,300",
+    "total": "102,300",
+    "lines": [
+      {
+        "description": "表面処理加工",
+        "quantity": "200",
+        "unit": "個",
+        "unit_price": "340",
+        "amount": "68,000",
+        "tax_rate": null
+      },
+      {
+        "description": "特急対応費",
+        "quantity": null,
+        "unit": "式",
+        "unit_price": null,
+        "amount": "25,000",
+        "tax_rate": null
+      }
+    ],
+    "tax_breakdown": [
+      {
+        "rate": "10%",
+        "taxable_amount": "93,000",
+        "tax": "9,300"
+      }
+    ],
+    "handwritten_marks": []
+  }
+}

@@ -64,6 +64,12 @@ def test_production_refuses_default_secret_key(tmp_path):
     assert "DJANGO_SECRET_KEY must be set" in result.stderr
 
 
+def test_empty_values_fall_back_to_defaults(tmp_path):
+    result = load_settings(DJANGO_SECRET_KEY="", ACCOUNTING_API_URL="", DATA_DIR=str(tmp_path))
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.splitlines()[0] == "http://localhost:8080"
+
+
 def test_production_accepts_real_secret_key(tmp_path):
     result = load_settings(DJANGO_DEBUG="0", DJANGO_SECRET_KEY="x" * 50, DATA_DIR=str(tmp_path))
     assert result.returncode == 0, result.stderr

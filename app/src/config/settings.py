@@ -10,7 +10,8 @@ APP_DIR = BASE_DIR.parent  # app/
 
 
 def env(name: str, default: str = "") -> str:
-    return os.environ.get(name, default)
+    """An environment variable. Empty counts as unset, as in a copied .env.example."""
+    return os.environ.get(name) or default
 
 
 def env_bool(name: str, default: bool) -> bool:
@@ -116,5 +117,8 @@ ACCOUNTING_API_TIMEOUT = float(env("ACCOUNTING_API_TIMEOUT", "10"))
 LLM_PROVIDER = env("LLM_PROVIDER", "replay")
 LLM_MODEL = env("LLM_MODEL")
 GEMINI_API_KEY = env("GEMINI_API_KEY")
+LLM_RECORDINGS_DIR = Path(
+    env("LLM_RECORDINGS_DIR", str(BASE_DIR / "integrations" / "llm" / "recordings"))
+)
 
 WORKER_POLL_SECONDS = float(env("WORKER_POLL_SECONDS", "3"))

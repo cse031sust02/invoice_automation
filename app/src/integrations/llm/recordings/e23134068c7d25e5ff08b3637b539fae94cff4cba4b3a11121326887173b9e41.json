@@ -1,0 +1,46 @@
+{
+  "filename": "invoice_11.jpg",
+  "sha256": "e23134068c7d25e5ff08b3637b539fae94cff4cba4b3a11121326887173b9e41",
+  "provider": "gemini",
+  "model": "gemini-3.6-flash",
+  "recorded_at": "2026-12-13T08:57:03+00:00",
+  "input_tokens": 1581,
+  "output_tokens": 1160,
+  "duration_ms": 6472,
+  "response": {
+    "supplier_name": "有限会社佐藤商店",
+    "supplier_registration_no": "T2020002000202",
+    "invoice_number": "SATO-260205",
+    "issue_date": "令和8年2月5日",
+    "due_date": "令和8年3月31日",
+    "subtotal": "113,700",
+    "tax_total": "11,370",
+    "total": "125,070",
+    "lines": [
+      {
+        "description": "清掃用品一式",
+        "quantity": null,
+        "unit": "式",
+        "unit_price": null,
+        "amount": "34,500",
+        "tax_rate": null
+      },
+      {
+        "description": "トイレットペーパー",
+        "quantity": "40",
+        "unit": "箱",
+        "unit_price": "1,980",
+        "amount": "79,200",
+        "tax_rate": null
+      }
+    ],
+    "tax_breakdown": [
+      {
+        "rate": "10%",
+        "taxable_amount": "113,700",
+        "tax": "11,370"
+      }
+    ],
+    "handwritten_marks": []
+  }
+}
