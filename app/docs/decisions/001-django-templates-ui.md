@@ -1,7 +1,7 @@
 # ADR 001 — Django Templates for the UI
 
 ## Status
-Proposed
+Accepted
 
 ## Context
 The app has seven screens. The interactive parts are small: checkboxes that update a total, a progress page that polls, and a choice that enables a button.

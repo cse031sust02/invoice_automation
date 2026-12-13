@@ -1,7 +1,7 @@
 # ADR 003 — A Human Confirms Before Registration
 
 ## Status
-Proposed
+Accepted
 
 ## Context
 The aim is to stop manual typing. Fully automatic registration would also remove the last chance to catch a misread that passes every check.

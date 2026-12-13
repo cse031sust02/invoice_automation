@@ -1,7 +1,7 @@
 # ADR 005 — SQLite and a Simple Worker
 
 ## Status
-Proposed
+Accepted
 
 ## Context
 Reading an invoice takes several seconds, so it must run in the background. Volume is a few hundred invoices a month, and the app should start with one command.

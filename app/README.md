@@ -25,6 +25,12 @@ docker compose up
 | http://localhost:8000 | The app |
 | http://localhost:8080/health | Accounting API |
 
+Check the accounting API is up and behaving (safe to rerun, it resets its data):
+
+```bash
+./mock_api/smoke_test.sh
+```
+
 ## Configuration
 
 | Variable | Purpose |

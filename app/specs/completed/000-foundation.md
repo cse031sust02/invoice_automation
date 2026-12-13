@@ -1,7 +1,7 @@
 # SPEC-000 — Foundation Docs, Discovery and UI Prototype
 
 ## Status
-Active
+Completed
 
 ## Goal
 Agree on what to build and how, in writing, before any code.
@@ -26,12 +26,12 @@ so that every spec and every line of code can be checked against them.
 None.
 
 ## Acceptance Criteria
-- [ ] `docs/prototype/index.html` opens from disk with no server, and every screen and link works.
-- [ ] Every sample invoice has an expected result, and the totals add up (8 registered = ¥3,519,715).
-- [ ] Every open question has an assumption and a reason.
-- [ ] Every ADR has Status, Context, Decision, Reasons and Consequences.
-- [ ] The roadmap lists every spec with a milestone and priority.
-- [ ] Docs are reviewed and approved; ADRs move from Proposed to Accepted.
+- [x] `docs/prototype/index.html` opens from disk with no server, and every screen and link works.
+- [x] Every sample invoice has an expected result, and the totals add up (8 registered = ¥3,519,715).
+- [x] Every open question has an assumption and a reason.
+- [x] Every ADR has Status, Context, Decision, Reasons and Consequences.
+- [x] The roadmap lists every spec with a milestone and priority.
+- [x] Docs are reviewed and approved; ADRs move from Proposed to Accepted.
 
 ## Security
 - No API keys or `.env` in the repository.

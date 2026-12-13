@@ -1,13 +1,13 @@
 # ADR 002 — The AI Transcribes, the Code Decides
 
 ## Status
-Proposed
+Accepted
 
 ## Context
 LLMs read Japanese invoices well, but they also like to "help". They might convert a 令和 date wrong, round tax their own way, pick a supplier that looks close enough, or accept a handwritten change without saying so. Their confidence scores don't mean much. On an invoice, a quiet mistake becomes a wrong payment.
 
 ## Decision
-The LLM only copies what's printed, as raw text, and lists handwritten marks separately. Plain Python does the rest: converting values, running the checks, and setting the status. If something is flagged, a person decides.
+The LLM only transcribes what's printed, as raw text, and lists handwritten marks separately. Plain Python does the rest: converting values, running the checks, and setting the status. If something is flagged, a person decides.
 
 ## Why use an LLM for reading?
 We could use `pdfplumber` for text PDFs and OCR for scans. But both only give a block of text. Every supplier lays out invoices differently, so we'd need a template per supplier and a code change whenever a layout changes. OCR also can't tell handwriting from print. The LLM handles all of this with one prompt, and if it misreads something, the checks catch it.

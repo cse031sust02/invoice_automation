@@ -1,7 +1,7 @@
 # ADR 004 — Swappable LLM Provider
 
 ## Status
-Proposed
+Accepted
 
 ## Context
 Gemini is the first choice: strong with Japanese and images, accepts PDFs, has a free tier. Models and prices change quickly, and tests must not call a paid API.
