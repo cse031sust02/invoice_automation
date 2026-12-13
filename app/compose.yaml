@@ -5,6 +5,8 @@ x-app: &app
       required: false
   environment:
     ACCOUNTING_API_URL: http://accounting-api:8080
+    # Works without a .env; a value in .env overrides it.
+    ACCOUNTING_API_KEY: ${ACCOUNTING_API_KEY:-demo-key-1234}
     DATA_DIR: /data
   volumes:
     - data:/data

@@ -2,7 +2,7 @@ from django.shortcuts import render
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from apps.invoices import selectors
+from apps.invoices.services.system import system_status
 
 
 def home(request):
@@ -14,6 +14,5 @@ class HealthView(APIView):
     permission_classes = []
 
     def get(self, request):
-        db_ok = selectors.database_is_up()
-        body = {"status": "ok" if db_ok else "error", "database": "ok" if db_ok else "error"}
-        return Response(body, status=200 if db_ok else 503)
+        body = system_status()
+        return Response(body, status=200 if body["status"] == "ok" else 503)

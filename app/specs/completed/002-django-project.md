@@ -1,7 +1,7 @@
 # SPEC-002 — Django Project, Settings and `docker compose up`
 
 ## Status
-Active
+Completed
 
 ## Goal
 One command starts the web app, the worker and the accounting API, with settings read from the environment and a test setup every later spec builds on.
@@ -70,14 +70,14 @@ No settings library: settings read `os.environ` directly. Compose loads `.env`; 
 
 ## Acceptance Criteria
 Each has a pytest test, except the last two, which are run by hand and recorded in the review.
-- [ ] `GET /api/v1/health/` returns 200 `{"status": "ok", "database": "ok"}`.
-- [ ] `GET /` returns 200 and renders the home template.
-- [ ] Settings read `ACCOUNTING_API_URL` and `DATA_DIR` from the environment.
-- [ ] With `DJANGO_DEBUG=0` and no `DJANGO_SECRET_KEY`, settings refuse to load.
-- [ ] SQLite connections run in WAL mode.
-- [ ] `run_worker --once` exits 0.
-- [ ] `uv run pytest`, `uv run ruff check .` and `uv run python src/manage.py check` pass.
-- [ ] `docker compose up` brings `accounting-api`, `web` and `worker` up; `curl localhost:8000/api/v1/health/` returns ok and `mock_api/smoke_test.sh` still passes.
+- [x] `GET /api/v1/health/` returns 200 `{"status": "ok", "database": "ok"}`.
+- [x] `GET /` returns 200 and renders the home template.
+- [x] Settings read `ACCOUNTING_API_URL` and `DATA_DIR` from the environment.
+- [x] With `DJANGO_DEBUG=0` and no `DJANGO_SECRET_KEY`, settings refuse to load.
+- [x] SQLite connections run in WAL mode.
+- [x] `run_worker --once` exits 0.
+- [x] `uv run pytest`, `uv run ruff check .` and `uv run python src/manage.py check` pass.
+- [x] `docker compose up` brings `accounting-api`, `web` and `worker` up; `curl localhost:8000/api/v1/health/` returns ok and `mock_api/smoke_test.sh` still passes.
 
 ## Security
 - No secrets in the repository. `.env.example` lists every variable with safe values only.

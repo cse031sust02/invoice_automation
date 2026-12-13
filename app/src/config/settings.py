@@ -110,6 +110,7 @@ LOGGING = {
 # Accounting API (client in SPEC-003).
 ACCOUNTING_API_URL = env("ACCOUNTING_API_URL", "http://localhost:8080")
 ACCOUNTING_API_KEY = env("ACCOUNTING_API_KEY")
+ACCOUNTING_API_TIMEOUT = float(env("ACCOUNTING_API_TIMEOUT", "10"))
 
 # LLM provider (SPEC-004).
 LLM_PROVIDER = env("LLM_PROVIDER", "replay")

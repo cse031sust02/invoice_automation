@@ -44,6 +44,7 @@ Check the accounting API is up and behaving (safe to rerun, it resets its data):
 | `GEMINI_API_KEY` | API key |
 | `ACCOUNTING_API_URL` | Accounting API address |
 | `ACCOUNTING_API_KEY` | Accounting API key |
+| `ACCOUNTING_API_TIMEOUT` | Seconds to wait for the accounting API (default 10) |
 
 ## Docs
 

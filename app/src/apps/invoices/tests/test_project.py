@@ -27,10 +27,19 @@ def load_settings(**env_overrides) -> subprocess.CompletedProcess:
 
 
 @pytest.mark.django_db
-def test_health_endpoint_reports_ok(client):
+def test_health_endpoint_reports_ok(client, settings, accounting_api_url):
+    settings.ACCOUNTING_API_URL = accounting_api_url
     response = client.get(reverse("api-health"))
     assert response.status_code == 200
-    assert response.json() == {"status": "ok", "database": "ok"}
+    assert response.json() == {"status": "ok", "database": "ok", "accounting_api": "ok"}
+
+
+@pytest.mark.django_db
+def test_health_endpoint_reports_accounting_api_down(client):
+    # The autouse fixture points ACCOUNTING_API_URL at a port with nothing listening.
+    response = client.get(reverse("api-health"))
+    assert response.status_code == 200
+    assert response.json() == {"status": "ok", "database": "ok", "accounting_api": "down"}
 
 
 @pytest.mark.django_db
