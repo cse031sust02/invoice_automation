@@ -137,6 +137,9 @@ LLM_MODEL = env("LLM_MODEL")
 LLM_PRICE_INPUT_PER_MTOK = float(env("LLM_PRICE_INPUT_PER_MTOK", "1.50"))
 LLM_PRICE_OUTPUT_PER_MTOK = float(env("LLM_PRICE_OUTPUT_PER_MTOK", "7.50"))
 GEMINI_API_KEY = env("GEMINI_API_KEY")
+OLLAMA_BASE_URL = env("OLLAMA_BASE_URL", "http://localhost:11434")
+OLLAMA_TIMEOUT = float(env("OLLAMA_TIMEOUT", "1800"))  # a CPU can need many minutes
+OLLAMA_NUM_CTX = int(env("OLLAMA_NUM_CTX", "16384"))
 LLM_RECORDINGS_DIR = Path(
     env("LLM_RECORDINGS_DIR", str(BASE_DIR / "integrations" / "llm" / "recordings"))
 )

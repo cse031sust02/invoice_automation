@@ -8,6 +8,10 @@ x-app: &app
     # Works without a .env; a value in .env overrides it.
     ACCOUNTING_API_KEY: ${ACCOUNTING_API_KEY:-demo-key-1234}
     DATA_DIR: /data
+    # Ollama runs on the host, not in Compose.
+    OLLAMA_BASE_URL: http://host.docker.internal:11434
+  extra_hosts:
+    - "host.docker.internal:host-gateway"
   volumes:
     - data:/data
 

@@ -17,6 +17,7 @@ Specs are built one at a time, in this order. Each is approved before it starts 
 | 010 | Can't register details, activity log, invoice timeline | M3 Screens | Should |
 | 011 | Accuracy evaluation against hand-checked answers (cut) | M4 Proof | Should |
 | 012 | Cost estimate, limits, README, demo | M4 Proof | Must |
+| 013 | Local model provider (Ollama) | Added later | Could |
 
 ## Milestones
 

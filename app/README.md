@@ -26,7 +26,7 @@ docker compose up --build
 
 Open http://localhost:8000. The login form is filled in with the demo account (`clerk-001`) while running locally; press **Log in**.
 
-By default the app replays saved AI answers for the 12 sample invoices in `samples/invoices/`, so it works without an API key. To read other invoices, set `LLM_PROVIDER=gemini` and `GEMINI_API_KEY` in `.env`.
+By default the app replays saved AI answers for the 12 sample invoices in `samples/invoices/`, so it works without an API key. To read other invoices, set `LLM_PROVIDER=gemini` and `GEMINI_API_KEY` in `.env`, or use a [local model](#local-model-ollama).
 
 | URL | What |
 |---|---|
@@ -72,9 +72,12 @@ Set in `.env`. `.env.example` has working defaults for a local demo.
 | `DJANGO_SECRET_KEY` | Django signing key |
 | `DJANGO_ALLOWED_HOSTS` | Comma-separated host names |
 | `DATA_DIR` | Where the SQLite database and uploads live (`./data` locally, a volume in Docker) |
-| `LLM_PROVIDER` | `replay` (saved answers, no key) or `gemini` |
-| `LLM_MODEL` | Model name, e.g. `gemini-3.6-flash` |
+| `LLM_PROVIDER` | `replay` (saved answers, no key), `gemini` or `ollama` (local model) |
+| `LLM_MODEL` | Model name for the provider, e.g. `gemini-3.6-flash` or `qwen3.5:4b` |
 | `GEMINI_API_KEY` | API key for `gemini` |
+| `OLLAMA_BASE_URL` | Ollama address outside Docker (default `http://localhost:11434`) |
+| `OLLAMA_TIMEOUT` | Seconds to wait for one invoice from Ollama (default 1800) |
+| `OLLAMA_NUM_CTX` | Ollama context window (default 16384) |
 | `LLM_PRICE_INPUT_PER_MTOK`, `LLM_PRICE_OUTPUT_PER_MTOK` | USD per 1M tokens, used by `usage_report` (default 1.50 / 7.50) |
 | `ACCOUNTING_API_URL` | Accounting API address |
 | `ACCOUNTING_API_KEY` | Accounting API key |
@@ -82,6 +85,25 @@ Set in `.env`. `.env.example` has working defaults for a local demo.
 | `WORKER_POLL_SECONDS` | How often the worker looks for new uploads (default 3) |
 
 Never commit `.env`.
+
+## Local model (Ollama)
+
+Reading on your own machine has no usage limit or API cost, and invoices are not sent anywhere. Without a graphics card it is slow (minutes per invoice), and a small model may misread more than Gemini. The checks and the confirm step still apply.
+
+1. Install [Ollama](https://ollama.com) and pull a vision model: `ollama pull qwen3.5:4b`.
+2. In `.env`, set `LLM_PROVIDER=ollama` and `LLM_MODEL=qwen3.5:4b`.
+3. Restart: `docker compose up`.
+
+**Docker on Linux:** Ollama listens only on `127.0.0.1`, which containers cannot reach. Run `sudo systemctl edit ollama`, add the lines below, then `sudo systemctl restart ollama`. Ollama has no password, so this also opens it to your network; block port 11434 in the firewall if that matters.
+
+```ini
+[Service]
+Environment="OLLAMA_HOST=0.0.0.0"
+```
+
+To try one file without Docker: `uv run --env-file .env python src/manage.py transcribe samples/invoices/invoice_04.jpg`.
+
+For `usage_report`, set `LLM_PRICE_INPUT_PER_MTOK=0` and `LLM_PRICE_OUTPUT_PER_MTOK=0`, or it prices local reads like Gemini.
 
 ## Development
 

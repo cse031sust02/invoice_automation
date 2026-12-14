@@ -18,4 +18,17 @@ def get_provider(name: str | None = None) -> LLMProvider:
         from integrations.llm.gemini import GeminiProvider
 
         return GeminiProvider(api_key=settings.GEMINI_API_KEY, model=settings.LLM_MODEL)
-    raise ImproperlyConfigured(f"Unknown LLM_PROVIDER: {name!r} (use 'gemini' or 'replay').")
+    if name == "ollama":
+        if not settings.LLM_MODEL:
+            raise ImproperlyConfigured("LLM_PROVIDER=ollama needs LLM_MODEL in .env.")
+        from integrations.llm.ollama import OllamaProvider
+
+        return OllamaProvider(
+            model=settings.LLM_MODEL,
+            base_url=settings.OLLAMA_BASE_URL,
+            timeout=settings.OLLAMA_TIMEOUT,
+            num_ctx=settings.OLLAMA_NUM_CTX,
+        )
+    raise ImproperlyConfigured(
+        f"Unknown LLM_PROVIDER: {name!r} (use 'gemini', 'ollama' or 'replay')."
+    )

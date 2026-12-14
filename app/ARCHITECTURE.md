@@ -142,7 +142,7 @@ src/
 │   └── tests/
 └── integrations/
     ├── accounting/               # API client: typed calls, error mapping
-    └── llm/                      # base (interface), gemini, replay, prompt
+    └── llm/                      # base (interface), gemini, ollama, replay, prompt
 ```
 
 ## Further Reading

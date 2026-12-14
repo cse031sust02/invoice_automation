@@ -10,7 +10,7 @@ class Command(BaseCommand):
 
     def add_arguments(self, parser):
         parser.add_argument("file")
-        parser.add_argument("--provider", help="Override LLM_PROVIDER (gemini or replay).")
+        parser.add_argument("--provider", help="Override LLM_PROVIDER (gemini, ollama or replay).")
 
     def handle(self, *args, file, provider=None, **options):
         try:

@@ -12,7 +12,7 @@ Invoice Automation: reads supplier invoices (PDFs, office scans, photos) with AI
 - Django templates + a little vanilla JS for the UI
 - SQLite
 - Background worker: a Django management command (`run_worker`)
-- LLM: behind a provider interface. Gemini by default, swappable via `.env`
+- LLM: behind a provider interface. Gemini or a local Ollama model, chosen in `.env`
 - uv
 - pytest
 - Ruff

@@ -9,6 +9,7 @@ Gemini is the first choice: strong with Japanese and images, accepts PDFs, has a
 ## Decision
 One interface, `transcribe(pages) -> RawInvoice`, in `integrations/llm/`. Implementations:
 - `gemini`: default
+- `ollama`: a model on the user's own machine, with no usage limit or API cost
 - `replay`: returns saved responses, for tests and demos without a key
 
 `LLM_PROVIDER` and `LLM_MODEL` in `.env` choose the implementation. A new vendor is one new file.
