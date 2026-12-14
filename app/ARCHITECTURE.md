@@ -88,10 +88,10 @@ An invoice is **Ready** only when every check passes.
 ## Statuses
 
 ```
-UPLOADED → READING → READY ────────────────┐
-                   ├→ NEEDS_REVIEW ─(fix)──┤─(confirm)→ REGISTERED
-                   ├→ CANNOT_REGISTER      └─(reject)─→ REJECTED
-                   └→ READ_FAILED
+UPLOADED → READING → READY ─────(confirm)──→ REGISTERING → REGISTERED
+                   ├→ NEEDS_REVIEW ─(fix)─→ READY
+                   ├→ CANNOT_REGISTER
+                   └→ READ_FAILED            any of these ─(reject)→ REJECTED
 ```
 
 | Status | Meaning |
@@ -100,10 +100,13 @@ UPLOADED → READING → READY ────────────────�
 | NEEDS_REVIEW | A human must decide something. |
 | CANNOT_REGISTER | The accounting system would refuse it, or must not get it. |
 | READ_FAILED | The file could not be read. |
+| REGISTERING | Being sent, or sent without an answer. Looked up before any new send. |
 | REGISTERED | Accepted by the accounting system. Has an `ACC-…` id. |
 | REJECTED | A human decided not to register it. |
 
-Every change of status is recorded with time, who (system or human) and why. That record is the registration log.
+Every change of status is recorded with time, who (system or human) and why. That record, together with every send and lookup (`RegistrationAttempt`), is the registration log.
+
+**Never sent twice.** An invoice is claimed with one conditional update (READY → REGISTERING), so a double click or a second process sends nothing. After a timeout the app looks for the invoice in the accounting system before sending again, and the worker resolves stuck registrations at start-up by lookup only.
 
 ## Accounting API Constraints
 
@@ -124,13 +127,13 @@ Every change of status is recorded with time, who (system or human) and why. Tha
 src/
 ├── config/                       # settings, urls, api_v1
 ├── apps/invoices/
-│   ├── models.py                 # Batch, Invoice, Extraction, CheckResult, RegistrationAttempt
+│   ├── models.py                 # Batch, Invoice, Extraction, CheckResult, StatusChange, RegistrationAttempt
 │   ├── selectors.py
 │   ├── services/                 # intake, reading, checking, registration
-│   ├── rules/                    # normalize, arithmetic, partners, duplicates
+│   ├── rules/                    # normalize, checks, partners, payload
 │   ├── views.py, forms.py, serializers.py, urls.py
 │   ├── templates/invoices/
-│   ├── management/commands/      # run_worker, evaluate
+│   ├── management/commands/      # run_worker, process_folder, register_ready, transcribe
 │   └── tests/
 └── integrations/
     ├── accounting/               # API client: typed calls, error mapping

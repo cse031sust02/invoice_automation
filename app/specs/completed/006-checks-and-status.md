@@ -1,7 +1,7 @@
 # SPEC-006 — Checks and Status Decision
 
 ## Status
-Active
+Completed
 
 ## Goal
 Every uploaded invoice is read, normalized and checked in the background, and ends in exactly one status, decided only by deterministic checks.
@@ -82,17 +82,17 @@ Pure functions. Input: `NormalizedInvoice`, the partner master, and the invoices
 None (screens come in SPEC-008).
 
 ## Acceptance Criteria
-- [ ] `set_status()` writes a `StatusChange` for every allowed transition and raises for every transition not in the table.
-- [ ] Each of the 8 checks has a passing test and a failing test, with the expected outcome and message.
-- [ ] Check 4 uses the API's rounding: 75,840 at 8% → 6,067.
-- [ ] Check 6 flags a mark containing 変更 even when `near_field` is `other`, and passes a receipt stamp (`受領 1/20 経理`).
-- [ ] Check 7 matches by registration number, by alias (`ヤマダ製作所`) and without legal forms; fails as Can't register for an unknown supplier; and as Needs review when the registration number and the name disagree.
-- [ ] Check 8 fails for an invoice already in the accounting system, and for the later of two identical uploads in one batch, but not the earlier.
-- [ ] Status decision: Can't register wins over Needs review; no failures → Ready.
-- [ ] A `TranscriptionError` makes the invoice READ_FAILED with the reason; an accounting API outage puts it back to UPLOADED.
-- [ ] `run_worker --once` reads every UPLOADED invoice.
-- [ ] With the replay provider and the accounting API running in-process, `process_folder samples/invoices/` gives: **8 Ready** (01–06, 11, 12), **Needs review** 08 (handwriting) and 09 (total ¥1 off), **Can't register** 07 (duplicate of 01) and 10 (unknown supplier).
-- [ ] `makemigrations --check` is clean.
+- [x] `set_status()` writes a `StatusChange` for every allowed transition and raises for every transition not in the table.
+- [x] Each of the 8 checks has a passing test and a failing test, with the expected outcome and message.
+- [x] Check 4 uses the API's rounding: 75,840 at 8% → 6,067.
+- [x] Check 6 flags a mark containing 変更 even when `near_field` is `other`, and passes a receipt stamp (`受領 1/20 経理`).
+- [x] Check 7 matches by registration number, by alias (`ヤマダ製作所`) and without legal forms; fails as Can't register for an unknown supplier; and as Needs review when the registration number and the name disagree.
+- [x] Check 8 fails for an invoice already in the accounting system, and for the later of two identical uploads in one batch, but not the earlier.
+- [x] Status decision: Can't register wins over Needs review; no failures → Ready.
+- [x] A `TranscriptionError` makes the invoice READ_FAILED with the reason; an accounting API outage puts it back to UPLOADED.
+- [x] `run_worker --once` reads every UPLOADED invoice.
+- [x] With the replay provider and the accounting API running in-process, `process_folder samples/invoices/` gives: **8 Ready** (01–06, 11, 12), **Needs review** 08 (handwriting) and 09 (total ¥1 off), **Can't register** 07 (duplicate of 01) and 10 (unknown supplier).
+- [x] `makemigrations --check` is clean.
 
 ## Security
 - Uploaded files are stored under `DATA_DIR/media/` with generated names; the original name is kept only as data.

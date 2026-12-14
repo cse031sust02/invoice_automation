@@ -63,6 +63,29 @@ class InvoicePayload:
     total_amount: int
     lines: tuple[InvoiceLine, ...] = field(default_factory=tuple)
 
+    @classmethod
+    def from_json(cls, data: dict[str, Any]) -> "InvoicePayload":
+        return cls(
+            partner_code=data["partner_code"],
+            invoice_number=data["invoice_number"],
+            issue_date=date.fromisoformat(data["issue_date"]),
+            due_date=date.fromisoformat(data["due_date"]),
+            subtotal=data["subtotal"],
+            tax_amount=data["tax_amount"],
+            total_amount=data["total_amount"],
+            lines=tuple(
+                InvoiceLine(
+                    description=line["description"],
+                    unit=line["unit"],
+                    amount=line["amount"],
+                    tax_code=line["tax_code"],
+                    quantity=line.get("quantity"),
+                    unit_price=line.get("unit_price"),
+                )
+                for line in data["lines"]
+            ),
+        )
+
     def to_json(self) -> dict[str, Any]:
         return {
             "partner_code": self.partner_code,

@@ -29,7 +29,7 @@ def read_invoice(
     client: AccountingClient | None = None,
 ) -> str:
     """UPLOADED → READING → a checked status, READ_FAILED, or back to UPLOADED."""
-    set_status(invoice, Status.READING)
+    set_status(invoice, Status.READING, reason="Reading the file.")
 
     if invoice.data is None:  # not read yet; a retry after an outage reuses the answer
         try:

@@ -11,6 +11,7 @@ class Status(models.TextChoices):
     NEEDS_REVIEW = "NEEDS_REVIEW", "Needs review"
     CANNOT_REGISTER = "CANNOT_REGISTER", "Can't register"
     READ_FAILED = "READ_FAILED", "Read failed"
+    REGISTERING = "REGISTERING", "Registering"
     REGISTERED = "REGISTERED", "Registered"
     REJECTED = "REJECTED", "Rejected"
 
@@ -117,3 +118,36 @@ class StatusChange(models.Model):
 
     def __str__(self) -> str:
         return f"{self.from_status or '-'} → {self.to_status} by {self.actor}"
+
+
+class RegistrationAttempt(models.Model):
+    """One POST /invoices, or one lookup after an unknown outcome."""
+
+    class Result(models.TextChoices):
+        REGISTERED = "registered", "Registered"
+        RECOVERED = "recovered", "Found after a timeout"
+        REJECTED = "rejected", "Rejected by the accounting system"
+        UNAVAILABLE = "unavailable", "Accounting system unavailable"
+        UNKNOWN = "unknown", "Outcome unknown"
+        NOT_FOUND = "not_found", "Not found in the accounting system"
+
+    class Kind(models.TextChoices):
+        SEND = "send", "Send"
+        LOOKUP = "lookup", "Lookup"
+
+    invoice = models.ForeignKey(Invoice, on_delete=models.CASCADE, related_name="attempts")
+    kind = models.CharField(max_length=10, choices=Kind.choices, default=Kind.SEND)
+    actor = models.CharField(max_length=150)
+    payload = models.JSONField()
+    result = models.CharField(max_length=20, choices=Result.choices, blank=True)
+    accounting_id = models.CharField(max_length=20, blank=True)
+    error_code = models.CharField(max_length=40, blank=True)
+    error_message = models.TextField(blank=True)
+    started_at = models.DateTimeField(auto_now_add=True)
+    finished_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-started_at", "-id"]
+
+    def __str__(self) -> str:
+        return f"{self.kind} {self.result or 'pending'} for invoice {self.invoice_id}"

@@ -9,6 +9,7 @@ from django.core.management.base import BaseCommand
 from apps.invoices import selectors
 from apps.invoices.models import Invoice, Status
 from apps.invoices.services.reading import read_invoice
+from apps.invoices.services.registration import resolve_stuck_registrations
 from apps.invoices.services.status import set_status
 
 log = logging.getLogger("worker")
@@ -23,6 +24,7 @@ class Command(BaseCommand):
     def handle(self, *args, once=False, **options):
         log.info("Worker started (poll every %ss)", settings.WORKER_POLL_SECONDS)
         self.requeue_interrupted()
+        resolve_stuck_registrations()
         while True:
             self.run_pass()
             if once:

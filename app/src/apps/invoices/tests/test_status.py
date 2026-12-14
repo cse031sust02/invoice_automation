@@ -51,9 +51,11 @@ def test_registered_and_rejected_are_final():
     assert ALLOWED[Status.REJECTED] == set()
 
 
-def test_registered_only_from_checked_statuses():
+def test_registered_only_from_registering():
     sources = {s for s, targets in ALLOWED.items() if Status.REGISTERED in targets}
-    assert sources == {Status.READY, Status.NEEDS_REVIEW, Status.CANNOT_REGISTER}
+    assert sources == {Status.REGISTERING}
+    sources = {s for s, targets in ALLOWED.items() if Status.REGISTERING in targets}
+    assert sources == {Status.READY}
 
 
 def test_log_keeps_every_change_in_order():

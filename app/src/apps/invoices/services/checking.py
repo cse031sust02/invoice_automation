@@ -86,6 +86,7 @@ def check_invoice(
         matched = supplier.details.get("partner_code") if supplier.passed else None
         invoice.partner_code = matched or ""
         invoice.save(update_fields=["partner_code", "updated_at"])
-        set_status(invoice, status, actor=actor, reason=reason)
+        if status != invoice.status:
+            set_status(invoice, status, actor=actor, reason=reason)
     log.info("%s → %s: %s", invoice.original_filename, status, reason)
     return status
