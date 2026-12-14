@@ -151,3 +151,15 @@ class RegistrationAttempt(models.Model):
 
     def __str__(self) -> str:
         return f"{self.kind} {self.result or 'pending'} for invoice {self.invoice_id}"
+
+
+class ReaderPause(models.Model):
+    """One row. Set when the AI provider's usage limit is hit; the worker waits until then."""
+
+    paused_until = models.DateTimeField(null=True, blank=True)
+    reason = models.TextField(blank=True)
+    consecutive = models.PositiveIntegerField(default=0)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self) -> str:
+        return f"Paused until {self.paused_until}" if self.paused_until else "Not paused"

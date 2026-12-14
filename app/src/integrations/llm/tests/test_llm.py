@@ -169,7 +169,7 @@ def test_gemini_sends_prompt_schema_and_file():
     assert (result.input_tokens, result.output_tokens) == (1500, 1000)
 
 
-@pytest.mark.parametrize("code", [429, 503])
+@pytest.mark.parametrize("code", [500, 503])
 def test_gemini_retries_transient_errors(code):
     error = errors.APIError(code, {"error": {"message": "busy", "status": "UNAVAILABLE"}})
     provider, models, sleeps = gemini([error, ok_response()])
@@ -187,9 +187,9 @@ def test_gemini_does_not_retry_bad_request():
 
 
 def test_gemini_gives_up_after_three_attempts():
-    error = errors.APIError(429, {"error": {"message": "quota", "status": "RESOURCE_EXHAUSTED"}})
+    error = errors.APIError(503, {"error": {"message": "busy", "status": "UNAVAILABLE"}})
     provider, models, sleeps = gemini([error, error, error])
-    with pytest.raises(TranscriptionError, match="429"):
+    with pytest.raises(TranscriptionError, match="503"):
         provider.transcribe(document())
     assert len(models.calls) == 3
     assert sleeps == [2.0, 4.0]

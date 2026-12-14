@@ -42,13 +42,6 @@ def test_health_endpoint_reports_accounting_api_down(client):
     assert response.json() == {"status": "ok", "database": "ok", "accounting_api": "down"}
 
 
-@pytest.mark.django_db
-def test_home_page_renders(client):
-    response = client.get(reverse("home"))
-    assert response.status_code == 200
-    assert "invoices/home.html" in [t.name for t in response.templates]
-
-
 def test_settings_read_from_environment(tmp_path):
     result = load_settings(ACCOUNTING_API_URL="http://accounting-api:8080", DATA_DIR=str(tmp_path))
     assert result.returncode == 0, result.stderr

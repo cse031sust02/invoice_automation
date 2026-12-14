@@ -6,4 +6,5 @@ from apps.invoices import views
 
 urlpatterns = [
     path("health/", views.HealthView.as_view(), name="api-health"),
+    path("batches/<int:pk>/", views.BatchProgressView.as_view(), name="api-batch-progress"),
 ]

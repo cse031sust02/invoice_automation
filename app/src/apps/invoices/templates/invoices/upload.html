@@ -1,0 +1,33 @@
+{% extends "invoices/base.html" %}
+{% load static %}
+{% block title %}Upload invoices{% endblock %}
+{% block main_class %}narrow{% endblock %}
+{% block content %}
+<div class="head"><div>
+  <p class="sub"><a href="{% url 'invoice-list' %}">← Invoices</a></p>
+  <h1>Upload invoices</h1>
+  <p>Add as many as you like at once. The AI reads them, then you confirm before anything is registered.</p>
+</div></div>
+
+<form method="post" enctype="multipart/form-data" id="upload-form">
+  {% csrf_token %}
+  <label class="drop" id="drop">
+    <strong>Drag invoice files here</strong>
+    <span class="sub">PDF, JPG or PNG — typed, scanned or photographed. Up to {{ max_files }} files, {{ max_mb }} MB each.</span>
+    <span class="btn ghost">Choose files</span>
+    <input type="file" name="files" id="files" multiple accept=".pdf,.jpg,.jpeg,.png" hidden>
+  </label>
+
+  <div class="panel" id="chosen" hidden>
+    <div class="ph"><strong id="count-label"></strong><span class="sub" id="size-label"></span></div>
+    <table><tbody id="file-rows"></tbody></table>
+  </div>
+
+  <p class="sub">Nothing is sent to the accounting system in this step.</p>
+  <p class="actions">
+    <a class="btn ghost" href="{% url 'invoice-list' %}">Cancel</a>
+    <button class="btn" type="submit" id="go" disabled>Upload and read</button>
+  </p>
+</form>
+{% endblock %}
+{% block scripts %}{{ block.super }}<script src="{% static 'invoices/upload.js' %}"></script>{% endblock %}

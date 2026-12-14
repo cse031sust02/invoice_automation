@@ -1,0 +1,50 @@
+{% extends "invoices/base.html" %}
+{% load invoice_tags %}
+{% block title %}Invoices{% endblock %}
+{% block nav_invoices %}on{% endblock %}
+{% block content %}
+<div class="head">
+  <div>
+    <h1>Invoices</h1>
+    <p>{{ total }} invoice{{ total|pluralize }} uploaded. Nothing reaches the accounting system until you confirm it.</p>
+  </div>
+  <a class="btn" href="{% url 'upload' %}">Upload invoices</a>
+</div>
+
+<div class="cards">
+  <a class="card rev" href="?status=NEEDS_REVIEW"><div class="n">{{ counts.NEEDS_REVIEW }}</div>
+    <strong>Needs review</strong><div class="sub">You confirm one detail, then register</div></a>
+  <a class="card blk" href="?status=CANNOT_REGISTER"><div class="n">{{ counts.CANNOT_REGISTER }}</div>
+    <strong>Can’t register</strong><div class="sub">Duplicate, or supplier not in the system</div></a>
+  <a class="card ok" href="?status=REGISTERED"><div class="n">{{ counts.REGISTERED }}</div>
+    <strong>Registered</strong><div class="sub">Confirmed by you and accepted</div></a>
+</div>
+
+<nav class="tabs">
+  {% for value, label, n in tabs %}
+    <a href="{% if value %}?status={{ value }}{% else %}{% url 'invoice-list' %}{% endif %}" class="{% if value == current %}on{% endif %}">{{ label }} ({{ n }})</a>
+  {% endfor %}
+</nav>
+
+<div class="panel">
+  {% if rows %}
+  <table>
+    <thead><tr><th>Invoice</th><th>Supplier</th><th class="num">Amount</th><th>Status</th><th>Details</th><th></th></tr></thead>
+    <tbody>
+    {% for row in rows %}
+      <tr>
+        <td><strong>{{ row.invoice_number|default:"—" }}</strong><div class="sub">{% file_link row.invoice %}</div></td>
+        <td class="jp">{{ row.supplier|default:"—" }}</td>
+        <td class="num">{{ row.amount|yen }}</td>
+        <td>{% include "invoices/_status.html" with status=row.status label=row.invoice.get_status_display %}</td>
+        <td><div class="reason">{% if row.status == "REGISTERED" %}{{ row.invoice.accounting_id }}{% else %}{{ row.reason }}{% endif %}</div></td>
+        <td><a href="{% url 'invoice-detail' row.id %}">{% if row.status == "NEEDS_REVIEW" %}Review{% elif row.status == "CANNOT_REGISTER" %}Open{% else %}View{% endif %}</a></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+    <div class="empty">No invoices here yet. <a href="{% url 'upload' %}">Upload invoices</a> to start.</div>
+  {% endif %}
+</div>
+{% endblock %}

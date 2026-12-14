@@ -8,6 +8,7 @@ from django.core.management.base import BaseCommand
 
 from apps.invoices import selectors
 from apps.invoices.models import Invoice, Status
+from apps.invoices.services.pause import active_pause
 from apps.invoices.services.reading import read_invoice
 from apps.invoices.services.registration import resolve_stuck_registrations
 from apps.invoices.services.status import set_status
@@ -39,6 +40,8 @@ class Command(BaseCommand):
     def run_pass(self) -> int:
         count = 0
         for invoice in selectors.invoices_waiting_to_be_read():
+            if active_pause():
+                break  # usage limit: read nothing until the pause ends
             count += 1
             try:
                 read_invoice(invoice)

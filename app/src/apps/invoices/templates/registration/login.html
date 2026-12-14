@@ -1,0 +1,18 @@
+{% extends "invoices/base.html" %}
+{% block title %}Log in{% endblock %}
+{% block content %}
+<div class="login panel"><div class="pb">
+  <h1>Invoice Automation</h1>
+  <p class="sub">Log in to upload and register invoices.</p>
+  {% if form.errors %}<div class="msg error">Wrong username or password.</div>{% endif %}
+  <form method="post">
+    {% csrf_token %}
+    <label for="id_username">Username</label>
+    <input type="text" name="username" id="id_username" autofocus required>
+    <label for="id_password">Password</label>
+    <input type="password" name="password" id="id_password" required>
+    <input type="hidden" name="next" value="{{ next }}">
+    <p><button class="btn" type="submit">Log in</button></p>
+  </form>
+</div></div>
+{% endblock %}

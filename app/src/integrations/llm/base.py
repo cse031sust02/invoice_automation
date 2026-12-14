@@ -18,6 +18,14 @@ class TranscriptionError(Exception):
     """The file could not be transcribed. The invoice becomes Read failed."""
 
 
+class RateLimited(TranscriptionError):
+    """The provider's usage limit was reached. Temporary: try again after `retry_after`."""
+
+    def __init__(self, message: str, retry_after: int | None = None):
+        super().__init__(message)
+        self.retry_after = retry_after
+
+
 @dataclass(frozen=True)
 class Document:
     filename: str

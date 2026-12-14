@@ -5,13 +5,14 @@ import time
 from collections.abc import Callable
 from typing import Any
 
-from integrations.llm.base import Document, Transcription, TranscriptionError
+from integrations.llm.base import Document, RateLimited, Transcription, TranscriptionError
 from integrations.llm.prompt import SYSTEM_PROMPT, USER_PROMPT
 from integrations.llm.schema import RESPONSE_SCHEMA, parse_raw_invoice
 
 log = logging.getLogger("integrations.llm")
 
-RETRYABLE_CODES = {408, 429, 500, 502, 503, 504}
+RETRYABLE_CODES = {408, 500, 502, 503, 504}
+RATE_LIMITED = 429
 
 
 class GeminiProvider:
@@ -87,6 +88,12 @@ class GeminiProvider:
                     model=self.model, contents=contents, config=config
                 )
             except errors.APIError as exc:
+                if exc.code == RATE_LIMITED:
+                    # Waiting a few seconds rarely helps; the worker pauses instead.
+                    raise RateLimited(
+                        f"Gemini usage limit reached: {exc.message or exc.status}",
+                        retry_after=retry_delay_seconds(exc.details),
+                    ) from exc
                 retryable = exc.code in RETRYABLE_CODES
                 reason = f"Gemini error {exc.code}: {exc.message or exc.status}"
             except OSError as exc:
@@ -98,3 +105,19 @@ class GeminiProvider:
             log.warning("%s on %s, retrying in %.1fs", reason, document.filename, wait)
             self.sleep(wait)
         raise AssertionError("unreachable")
+
+
+def retry_delay_seconds(details: Any) -> int | None:
+    """Google's RetryInfo, e.g. {"retryDelay": "37s"} → 37."""
+    try:
+        items = details["error"]["details"]
+    except (KeyError, TypeError):
+        return None
+    for item in items or []:
+        if str(item.get("@type", "")).endswith("RetryInfo"):
+            delay = str(item.get("retryDelay", "")).rstrip("s")
+            try:
+                return max(1, round(float(delay)))
+            except ValueError:
+                return None
+    return None

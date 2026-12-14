@@ -1,0 +1,90 @@
+{% extends "invoices/base.html" %}
+{% load static invoice_tags %}
+{% block title %}Confirm & register{% endblock %}
+{% block main_class %}narrow{% endblock %}
+{% block content %}
+{% if result %}
+  <div class="head"><div>
+    <h1>{{ result.registered|length }} invoice{{ result.registered|length|pluralize }} registered · {{ result.registered_total|yen }}</h1>
+    <p>They are now in the accounting system.</p>
+  </div></div>
+  {% if result.registered %}
+  <div class="panel"><table><tbody>
+    {% for r in result.registered %}
+      <tr><td><a href="{% url 'invoice-detail' r.id %}">{{ r.number }}</a></td><td><span class="chip ok">{{ r.accounting_id }}</span></td><td class="num">{{ r.amount|yen }}</td></tr>
+    {% endfor %}
+  </tbody></table></div>
+  {% endif %}
+  {% if result.not_registered %}
+  <div class="panel"><div class="ph"><h2>Not registered</h2></div><table><tbody>
+    {% for r in result.not_registered %}
+      <tr><td><a href="{% url 'invoice-detail' r.id %}">{{ r.number }}</a></td><td class="sub">{{ r.reason }}</td></tr>
+    {% endfor %}
+  </tbody></table></div>
+  {% endif %}
+  {% if review %}<p>{{ review|length }} invoice{{ review|length|pluralize }} still need{{ review|length|pluralize:"s," }} your fix before {{ review|length|pluralize:"it,they" }} can be registered.</p>{% endif %}
+  <p class="actions">
+    <a class="btn ghost" href="{% url 'invoice-list' %}">Back to invoices</a>
+    {% if review %}<a class="btn" href="{% url 'invoice-detail' review.0.id %}">Fix the {{ review|length }} invoice{{ review|length|pluralize }}</a>{% endif %}
+  </p>
+
+{% else %}
+  <div class="head"><div>
+    <p class="sub"><a href="{% url 'batch-progress' batch.pk %}">← Reading</a></p>
+    <h1>{{ ready|length|add:review|length|add:blocked|length }} invoices read — please confirm</h1>
+    <p>Nothing has been sent to the accounting system yet. You decide what gets registered.</p>
+  </div></div>
+
+  {% if busy %}<div class="msg info">{{ busy|length }} file{{ busy|length|pluralize }} still being read. They will appear here when done.</div>{% endif %}
+
+  <form method="post" action="{% url 'batch-register' batch.pk %}" id="confirm-form">
+    {% csrf_token %}
+    {% if ready %}
+    <div class="panel">
+      <div class="ph"><strong>✓ Ready to register — all checks passed</strong><span class="sub">Untick any you want to hold back</span></div>
+      <table><tbody>
+      {% for r in ready %}
+        <tr>
+          <td><input type="checkbox" name="invoice" value="{{ r.id }}" data-amount="{{ r.amount|default:0 }}" checked aria-label="Register {{ r.invoice_number }}"></td>
+          <td><strong>{{ r.invoice_number }}</strong><div class="sub">{% file_link r.invoice %}</div></td>
+          <td class="jp">{{ r.supplier }}</td>
+          <td class="num">{{ r.amount|yen }}</td>
+        </tr>
+      {% endfor %}
+      </tbody></table>
+    </div>
+    {% endif %}
+
+    {% if review %}
+    <div class="panel">
+      <div class="ph"><strong>! Needs review — fix one detail, then register</strong></div>
+      <table><tbody>
+      {% for r in review %}
+        <tr><td><strong>{{ r.invoice_number }}</strong><div class="sub">{% file_link r.invoice %}</div><div class="sub jp">{{ r.supplier }}</div></td>
+          <td class="sub reason">{{ r.reason }}</td><td class="num"><a href="{% url 'invoice-detail' r.id %}">Fix →</a></td></tr>
+      {% endfor %}
+      </tbody></table>
+    </div>
+    {% endif %}
+
+    {% if blocked %}
+    <div class="panel">
+      <div class="ph"><strong>✕ Can’t register — will not be sent</strong></div>
+      <table><tbody>
+      {% for r in blocked %}
+        <tr><td><strong>{{ r.invoice_number|default:"—" }}</strong><div class="sub">{% file_link r.invoice %}</div><div class="sub jp">{{ r.supplier }}</div></td>
+          <td class="sub reason">{{ r.reason }}</td><td class="num"><a href="{% url 'invoice-detail' r.id %}">Details</a></td></tr>
+      {% endfor %}
+      </tbody></table>
+    </div>
+    {% endif %}
+
+    <p class="sub">Not now keeps them as “Ready” — you can register later.</p>
+    <p class="actions">
+      <a class="btn ghost" href="{% url 'invoice-list' %}">Not now</a>
+      <button class="btn" type="submit" id="register"{% if not ready %} disabled{% endif %}>Register {{ ready|length }} invoice{{ ready|length|pluralize }} · {{ ready_total|yen }}</button>
+    </p>
+  </form>
+{% endif %}
+{% endblock %}
+{% block scripts %}{{ block.super }}<script src="{% static 'invoices/confirm.js' %}"></script>{% endblock %}

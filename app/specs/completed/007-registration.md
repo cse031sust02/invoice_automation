@@ -1,7 +1,7 @@
 # SPEC-007 — Registration Service and Registration Log
 
 ## Status
-Active
+Completed
 
 ## Goal
 Send the invoices a human confirmed to the accounting system exactly once each, and record what happened to every one of them.
@@ -68,18 +68,18 @@ REGISTERED is reachable only from REGISTERING (the direct `READY/NEEDS_REVIEW/CA
 Calls the accounting API: `GET /partners`, `GET /invoices`, `POST /invoices`.
 
 ## Acceptance Criteria
-- [ ] `build_payload()` gives the API's own subtotal, tax and total for invoices 03 (8% and 10%) and 12 (discount line).
-- [ ] With the accounting API in-process: `process_folder` then `register_ready --yes` on the 12 samples registers **8 invoices, ¥3,519,715**, each with an `ACC-` id; 08 and 09 stay Needs review; 07 and 10 stay Can't register; `GET /invoices` lists exactly 8.
-- [ ] Running `register_ready --yes` again sends nothing.
-- [ ] `register_invoices(..., actor="system")` raises.
-- [ ] A non-Ready invoice is skipped; an invoice that is no longer Ready after the recheck is not sent.
-- [ ] Two registrations of the same invoice at once send one `POST`.
-- [ ] Each row of the outcomes table has a test (fake accounting client).
-- [ ] Timeout, then found with the same total → REGISTERED with that id and no second `POST`.
-- [ ] Timeout, then not found → one more `POST`.
-- [ ] Timeout, then lookup fails → stays REGISTERING; the next attempt looks up before sending.
-- [ ] `UNAUTHORIZED` or unavailable stops the batch; the rest stay Ready.
-- [ ] Every attempt is stored as a `RegistrationAttempt`; every status change has a reason.
+- [x] `build_payload()` gives the API's own subtotal, tax and total for invoices 03 (8% and 10%) and 12 (discount line).
+- [x] With the accounting API in-process: `process_folder` then `register_ready --yes` on the 12 samples registers **8 invoices, ¥3,519,715**, each with an `ACC-` id; 08 and 09 stay Needs review; 07 and 10 stay Can't register; `GET /invoices` lists exactly 8.
+- [x] Running `register_ready --yes` again sends nothing.
+- [x] `register_invoices(..., actor="system")` raises.
+- [x] A non-Ready invoice is skipped; an invoice that is no longer Ready after the recheck is not sent.
+- [x] Two registrations of the same invoice at once send one `POST`.
+- [x] Each row of the outcomes table has a test (fake accounting client).
+- [x] Timeout, then found with the same total → REGISTERED with that id and no second `POST`.
+- [x] Timeout, then not found → one more `POST`.
+- [x] Timeout, then lookup fails → stays REGISTERING; the next attempt looks up before sending.
+- [x] `UNAUTHORIZED` or unavailable stops the batch; the rest stay Ready.
+- [x] Every attempt is stored as a `RegistrationAttempt`; every status change has a reason.
 
 ## Security
 - The API key is never stored in attempts or logs; payloads hold invoice data only.

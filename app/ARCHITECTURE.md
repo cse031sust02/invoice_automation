@@ -108,6 +108,10 @@ Every change of status is recorded with time, who (system or human) and why. Tha
 
 **Never sent twice.** An invoice is claimed with one conditional update (READY → REGISTERING), so a double click or a second process sends nothing. After a timeout the app looks for the invoice in the accounting system before sending again, and the worker resolves stuck registrations at start-up by lookup only.
 
+## AI Usage Limits
+
+A rate limit or quota error from the LLM (HTTP 429) is temporary, not a bad file. The invoice goes back to UPLOADED and the worker pauses: Google's retry delay if given, else 60 s doubling up to 15 min. The reading page shows the pause. A successful reading clears it. Invoices that did fail to read can be put back in the queue with **Read again**.
+
 ## Accounting API Constraints
 
 | Constraint | How we handle it |

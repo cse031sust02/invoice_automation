@@ -1,0 +1,31 @@
+{% load static %}<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Invoices{% endblock %} · Invoice Automation</title>
+  <link rel="stylesheet" href="{% static 'invoices/app.css' %}">
+</head>
+<body>
+  {% if user.is_authenticated %}
+  <header class="top"><div class="in">
+    <a class="brand" href="{% url 'invoice-list' %}">Invoice Automation</a>
+    <nav class="nav">
+      <a href="{% url 'invoice-list' %}" class="{% block nav_invoices %}{% endblock %}">Invoices{% if attention %}<span class="badge">{{ attention }}</span>{% endif %}</a>
+    </nav>
+    {% if accounting %}
+      <span class="conn"><span class="dot{% if accounting != 'ok' %} off{% endif %}"></span>
+        Accounting system {% if accounting == 'ok' %}connected{% else %}unavailable{% endif %}</span>
+    {% endif %}
+    <span class="user">{{ user.username }}
+      <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="linkbtn" type="submit">Log out</button></form>
+    </span>
+  </div></header>
+  {% endif %}
+  <main class="{% block main_class %}{% endblock %}">
+    {% for message in messages %}<div class="msg {{ message.tags }}">{{ message }}</div>{% endfor %}
+    {% block content %}{% endblock %}
+  </main>
+  {% block scripts %}{% if user.is_authenticated %}<script src="{% static 'invoices/preview.js' %}"></script><script src="{% static 'invoices/viewer.js' %}"></script>{% endif %}{% endblock %}
+</body>
+</html>

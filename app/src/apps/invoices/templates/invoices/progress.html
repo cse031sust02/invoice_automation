@@ -1,0 +1,52 @@
+{% extends "invoices/base.html" %}
+{% load static invoice_tags %}
+{% block title %}Reading invoices{% endblock %}
+{% block content %}
+<div class="head">
+  <div>
+    <h1 id="title">Reading {{ progress.total }} invoice{{ progress.total|pluralize }}</h1>
+    <p>The AI reads each file, then the system checks the numbers, the supplier and duplicates. You can leave this page; reading continues.</p>
+  </div>
+</div>
+
+<div class="statusline" id="statusline" data-state="working">
+  <span class="spinner" aria-hidden="true"></span>
+  <span class="okmark" aria-hidden="true">✓</span>
+  <span id="status-text" role="status" aria-live="polite">Starting…</span>
+</div>
+<div class="bar" aria-hidden="true"><div class="fill" id="bar-fill" style="width: 0%"></div></div>
+<div class="barlabel"><span id="done-label">{{ progress.done }} of {{ progress.total }} done</span><span id="eta-label"></span></div>
+
+<div class="cards">
+  <div class="card ok"><div class="n" id="n-ready">{{ progress.counts.ready }}</div><strong>Ready to register</strong></div>
+  <div class="card rev"><div class="n" id="n-review">{{ progress.counts.needs_review }}</div><strong>Needs review</strong></div>
+  <div class="card blk"><div class="n" id="n-blocked">{{ progress.counts.cannot_register }}</div><strong>Can’t register</strong></div>
+</div>
+
+<div class="panel">
+  <table>
+    <thead><tr><th>File</th><th>Progress</th><th>Status</th><th class="num">Amount</th></tr></thead>
+    <tbody>
+    {% for row in rows %}
+      <tr data-id="{{ row.id }}">
+        <td><strong>{% file_link row.invoice %}</strong><div class="sub" data-field="number">{{ row.invoice_number }}</div></td>
+        <td class="stage" data-field="stage">—</td>
+        <td><span data-field="chip" class="chip {{ row.status|chip }}">{{ row.invoice.get_status_display }}</span>
+          <div class="sub reason" data-field="reason"></div></td>
+        <td class="num" data-field="amount">{{ row.amount|yen }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<p class="actions">
+  <a class="btn ghost" href="{% url 'invoice-list' %}">Continue in background</a>
+  <a class="btn" id="confirm" href="{% url 'batch-confirm' batch.pk %}"{% if progress.done < progress.total %} hidden{% endif %}>See results &amp; confirm</a>
+</p>
+{% endblock %}
+{% block scripts %}
+{{ block.super }}
+<script id="progress-url" type="application/json">"{% url 'api-batch-progress' batch.pk %}"</script>
+<script src="{% static 'invoices/progress.js' %}"></script>
+{% endblock %}
