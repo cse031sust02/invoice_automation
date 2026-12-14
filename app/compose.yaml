@@ -10,7 +10,6 @@ x-app: &app
     DATA_DIR: /data
   volumes:
     - data:/data
-  restart: unless-stopped
 
 services:
   accounting-api:
@@ -23,7 +22,6 @@ services:
       timeout: 3s
       retries: 10
       start_period: 3s
-    restart: unless-stopped
 
   web:
     <<: *app

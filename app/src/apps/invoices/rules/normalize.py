@@ -10,10 +10,10 @@ import re
 import unicodedata
 from dataclasses import dataclass, field
 from datetime import date
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
-    from integrations.llm.schema import HandwrittenMark, RawInvoice
+    from integrations.llm.schema import RawInvoice
 
 DEFAULT_UNIT = "式"
 TAX_CODES = {10: "T10", 8: "T08"}
@@ -44,6 +44,13 @@ class Problem:
 
 
 @dataclass(frozen=True)
+class HandwrittenNote:
+    text: str
+    near_field: str
+    description: str | None = None
+
+
+@dataclass(frozen=True)
 class NormalizedLine:
     description: str | None
     quantity: int | None
@@ -71,7 +78,7 @@ class NormalizedInvoice:
     total: int | None
     lines: tuple[NormalizedLine, ...]
     tax_breakdown: dict[str, TaxBreakdown]
-    handwritten_marks: tuple[HandwrittenMark, ...]
+    handwritten_marks: tuple[HandwrittenNote, ...]
     problems: tuple[Problem, ...] = field(default_factory=tuple)
 
 
@@ -224,6 +231,53 @@ def normalize_invoice(raw: RawInvoice) -> NormalizedInvoice:
         total=convert(parse_amount, raw.total, "total"),
         lines=tuple(lines),
         tax_breakdown=breakdown,
-        handwritten_marks=tuple(raw.handwritten_marks),
+        handwritten_marks=tuple(
+            HandwrittenNote(m.text, m.near_field, m.description) for m in raw.handwritten_marks
+        ),
         problems=tuple(convert.problems),
+    )
+
+
+# --- Storage: NormalizedInvoice <-> JSON-safe dict ---
+
+
+def invoice_to_data(invoice: NormalizedInvoice) -> dict[str, Any]:
+    def iso(value: date | None) -> str | None:
+        return value.isoformat() if value else None
+
+    return {
+        "supplier_name": invoice.supplier_name,
+        "registration_no": invoice.registration_no,
+        "invoice_number": invoice.invoice_number,
+        "issue_date": iso(invoice.issue_date),
+        "due_date": iso(invoice.due_date),
+        "subtotal": invoice.subtotal,
+        "tax_total": invoice.tax_total,
+        "total": invoice.total,
+        "lines": [line.__dict__ for line in invoice.lines],
+        "tax_breakdown": {code: row.__dict__ for code, row in invoice.tax_breakdown.items()},
+        "handwritten_marks": [mark.__dict__ for mark in invoice.handwritten_marks],
+        "problems": [problem.__dict__ for problem in invoice.problems],
+    }
+
+
+def invoice_from_data(data: dict[str, Any]) -> NormalizedInvoice:
+    def from_iso(value: str | None) -> date | None:
+        return date.fromisoformat(value) if value else None
+
+    return NormalizedInvoice(
+        supplier_name=data.get("supplier_name"),
+        registration_no=data.get("registration_no"),
+        invoice_number=data.get("invoice_number"),
+        issue_date=from_iso(data.get("issue_date")),
+        due_date=from_iso(data.get("due_date")),
+        subtotal=data.get("subtotal"),
+        tax_total=data.get("tax_total"),
+        total=data.get("total"),
+        lines=tuple(NormalizedLine(**line) for line in data.get("lines", [])),
+        tax_breakdown={
+            code: TaxBreakdown(**row) for code, row in data.get("tax_breakdown", {}).items()
+        },
+        handwritten_marks=tuple(HandwrittenNote(**m) for m in data.get("handwritten_marks", [])),
+        problems=tuple(Problem(**p) for p in data.get("problems", [])),
     )

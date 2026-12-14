@@ -1,7 +1,7 @@
 # SPEC-006 — Checks and Status Decision
 
 ## Status
-Draft
+Active
 
 ## Goal
 Every uploaded invoice is read, normalized and checked in the background, and ends in exactly one status, decided only by deterministic checks.

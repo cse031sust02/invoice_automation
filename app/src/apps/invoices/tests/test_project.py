@@ -90,5 +90,6 @@ def test_sqlite_uses_wal_mode(settings, tmp_path):
         wrapper.close()
 
 
+@pytest.mark.django_db
 def test_run_worker_once_exits_cleanly():
     call_command("run_worker", "--once")
