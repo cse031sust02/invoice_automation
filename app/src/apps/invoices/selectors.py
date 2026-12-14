@@ -1,11 +1,14 @@
-from dataclasses import dataclass
+import re
+from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 
 from django.db import connection
 from django.db.models import Count, Prefetch, QuerySet
 from django.utils import timezone
 
-from apps.invoices.models import Invoice, Status, StatusChange
+from apps.invoices.models import Invoice, Outcome, Status, StatusChange
+from apps.invoices.rules.checks import lines_complete
+from apps.invoices.rules.normalize import invoice_from_data
 
 
 def database_is_up() -> bool:
@@ -198,3 +201,215 @@ def batch_progress(batch_id: int, now: datetime | None = None) -> dict:
         "invoices": rows,
         "positions": positions,
     }
+
+
+# --- Fix screen (SPEC-009) ---
+
+FIX_HOW = {
+    1: "Fill in the highlighted fields from the original invoice.",
+    2: "Compare the dates with the original and correct the wrong one.",
+    3: "Correct the line amount that was misread. If the printed subtotal itself is wrong, "
+    "use the calculated value, or reject the invoice.",
+    4: "Correct the tax rate or amounts that were misread. If the printed tax itself is wrong, "
+    "use the calculated value, or reject the invoice.",
+    5: "If the printed total is a mistake on the paper, use the calculated total. "
+    "Otherwise correct the misread amounts, or reject the invoice.",
+    6: "Look at the note on the original. Correct the field it changes, then tick the box.",
+    7: "Pick the partner this invoice really comes from.",
+    8: "If it really is the same invoice, reject it.",
+}
+CARD_TITLES = {
+    1: "Some details are missing or unreadable",
+    2: "Check the dates",
+    3: "The lines don’t add up to the subtotal",
+    4: "The consumption tax doesn’t match",
+    5: "The total doesn’t match",
+    6: "Please confirm the handwritten change",
+    7: "Choose the supplier",
+    8: "This may be a duplicate",
+}
+MISSING_FIELDS = {
+    "supplier": "supplier_name",
+    "invoice number": "invoice_number",
+    "issue date": "issue_date",
+    "due date": "due_date",
+    "subtotal": "subtotal",
+    "total": "total",
+    "consumption tax": "tax_total",
+}
+LINE_LABELS = {"description": "description", "amount": "amount", "tax rate": "tax_code"}
+HEADER_INPUTS = {
+    "supplier_name",
+    "registration_no",
+    "invoice_number",
+    "issue_date",
+    "due_date",
+    "subtotal",
+    "tax_total",
+    "total",
+}
+MISSING_LINE = re.compile(r"^line (\d+) (description|amount|tax rate)$")
+READ_PATH = re.compile(r"^lines\[(\d+)\]\.(\w+)$")
+
+
+def form_field(path: str | None) -> str | None:
+    """A field path from reading or checking → the input name on the fix screen."""
+    if not path:
+        return None
+    if path in MISSING_FIELDS:
+        return MISSING_FIELDS[path]
+    if match := MISSING_LINE.match(path):
+        return f"lines-{int(match[1]) - 1}-{LINE_LABELS[match[2]]}"
+    if match := READ_PATH.match(path):
+        name = "tax_code" if match[2] == "tax_rate" else match[2]
+        return f"lines-{match[1]}-{name}"
+    if path == "supplier_registration_no":
+        return "registration_no"
+    if path.startswith("tax_breakdown"):
+        return "tax_total"
+    return path if path in HEADER_INPUTS else None
+
+
+def _taxable_by_code(data: dict) -> dict[str, int]:
+    invoice = invoice_from_data(data)
+    if not lines_complete(invoice):
+        return {}
+    taxable: dict[str, int] = {}
+    for line in invoice.lines:
+        taxable[line.tax_code] = taxable.get(line.tax_code, 0) + line.amount
+    return taxable
+
+
+@dataclass
+class FixCard:
+    number: int
+    title: str
+    message: str
+    answered: bool = False
+    fields: list[str] = field(default_factory=list)
+    fill: dict[str, int] = field(default_factory=dict)
+    fill_label: str = ""
+    marks: list[dict] = field(default_factory=list)
+    choose_supplier: bool = False
+    how: str = ""
+    # (label, on the invoice, calculated) for arithmetic problems
+    compare: list[tuple[str, int | None, int]] = field(default_factory=list)
+
+    @property
+    def difference(self) -> int | None:
+        if len(self.compare) == 1 and self.compare[0][1] is not None:
+            return self.compare[0][1] - self.compare[0][2]
+        return None
+
+
+def fix_cards(invoice: Invoice) -> list[FixCard]:
+    """One card per thing the clerk has to look at, with the action that resolves it.
+
+    Also returns the answered questions (handwriting reviewed, supplier chosen), so the
+    clerk can see and undo them. Display only: the checks decide.
+    """
+    data = invoice.data or {}
+    cards = []
+    for check in invoice.checks.all():
+        d = check.details or {}
+        if check.number == 6 and (not check.passed or d.get("checked_by")):
+            flagged = set(d.get("flagged", []))
+            marks = [m for m in data.get("handwritten_marks", []) if m.get("text") in flagged]
+            cards.append(
+                FixCard(
+                    6,
+                    CARD_TITLES[6],
+                    check.message,
+                    answered=check.passed,
+                    fields=[f for f in (form_field(m.get("near_field")) for m in marks) if f],
+                    marks=marks,
+                )
+            )
+        elif check.number == 7 and (
+            (not check.passed and check.outcome == Outcome.NEEDS_REVIEW)
+            or d.get("method") == "chosen"
+        ):
+            cards.append(
+                FixCard(
+                    7,
+                    CARD_TITLES[7],
+                    check.message,
+                    answered=check.passed,
+                    fields=["supplier_name", "registration_no"],
+                    choose_supplier=True,
+                )
+            )
+        elif check.passed or d.get("skipped"):
+            continue
+        elif check.number == 1:
+            paths = d.get("missing", []) + [
+                p["field"] for p in data.get("problems", []) if p.get("field")
+            ]
+            fields = [f for f in map(form_field, paths) if f]
+            cards.append(FixCard(1, CARD_TITLES[1], check.message, fields=fields))
+        elif check.number == 2:
+            cards.append(
+                FixCard(2, CARD_TITLES[2], check.message, fields=["issue_date", "due_date"])
+            )
+        elif check.number == 3:
+            cards.append(
+                FixCard(
+                    3,
+                    CARD_TITLES[3],
+                    check.message,
+                    fields=["subtotal"],
+                    fill={"subtotal": d["lines_sum"]},
+                    compare=[("Subtotal", d.get("printed"), d["lines_sum"])],
+                    fill_label=f"Use calculated subtotal {_yen(d['lines_sum'])}",
+                )
+            )
+        elif check.number == 4:
+            fill = {"tax_total": d["calculated_total"]}
+            for code, taxable in _taxable_by_code(data).items():
+                fill[f"{code.lower()}_taxable"] = taxable
+                fill[f"{code.lower()}_tax"] = d["calculated"].get(code, 0)
+            cards.append(
+                FixCard(
+                    4,
+                    CARD_TITLES[4],
+                    check.message,
+                    fields=["tax_total", "t10_tax", "t08_tax"],
+                    fill=fill,
+                    fill_label=f"Use calculated tax {_yen(d['calculated_total'])}",
+                    compare=[("Tax", _printed_tax(data), d["calculated_total"])],
+                )
+            )
+        elif check.number == 5:
+            cards.append(
+                FixCard(
+                    5,
+                    CARD_TITLES[5],
+                    check.message,
+                    fields=["total"],
+                    fill={"total": d["calculated"]},
+                    compare=[("Total", d.get("printed"), d["calculated"])],
+                    fill_label=f"Use calculated total {_yen(d['calculated'])}",
+                )
+            )
+        else:
+            cards.append(FixCard(check.number, CARD_TITLES.get(check.number, ""), check.message))
+    for card in cards:
+        card.how = FIX_HOW.get(card.number, "")
+    return cards
+
+
+def _printed_tax(data: dict) -> int | None:
+    if data.get("tax_total") is not None:
+        return data["tax_total"]
+    taxes = [row.get("tax") for row in (data.get("tax_breakdown") or {}).values()]
+    return sum(taxes) if taxes and None not in taxes else None
+
+
+def _yen(amount: int) -> str:
+    return f"¥{amount:,}"
+
+
+def next_to_review(after: Invoice) -> Invoice | None:
+    """The next invoice that needs a person, oldest first; wraps around to earlier ones."""
+    waiting = Invoice.objects.filter(status=Status.NEEDS_REVIEW).exclude(pk=after.pk)
+    return waiting.filter(pk__gt=after.pk).order_by("id").first() or waiting.order_by("id").first()

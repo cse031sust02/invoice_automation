@@ -13,13 +13,22 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.invoices import selectors
-from apps.invoices.forms import UploadForm
+from apps.invoices.forms import UploadForm, fix_forms, fix_values
 from apps.invoices.models import Batch, Invoice, Status
 from apps.invoices.serializers import BatchProgressSerializer
+from apps.invoices.services.checking import AccountingUnavailableForChecks
 from apps.invoices.services.intake import create_batch
 from apps.invoices.services.reading import CannotReadAgain, read_again
 from apps.invoices.services.registration import register_invoices
+from apps.invoices.services.review import (
+    NotEditable,
+    approve,
+    is_editable,
+    reject,
+    save_corrections,
+)
 from apps.invoices.services.system import system_status
+from integrations.accounting import AccountingError, get_client
 from integrations.llm.base import MIME_TYPES
 
 LIST_TABS = [
@@ -65,7 +74,13 @@ def _get_invoice(pk: int) -> Invoice:
 
 
 def invoice_detail(request, pk: int):
+    """Ready and Needs review invoices open the fix screen; the rest are read-only."""
     invoice = _get_invoice(pk)
+    if request.method == "POST":
+        return _fix_post(request, invoice)
+    if is_editable(invoice):
+        form, formset = fix_forms(invoice=invoice)
+        return _render_fix(request, invoice, form, formset)
     return render(
         request,
         "invoices/detail.html",
@@ -75,7 +90,7 @@ def invoice_detail(request, pk: int):
             "data": invoice.data,
             "checks": invoice.checks.all(),
             "history": invoice.history.order_by("id"),
-            "is_pdf": invoice.original_filename.lower().endswith(".pdf"),
+            "is_pdf": _is_pdf(invoice),
             "attention": _attention(selectors.status_counts()),
         },
     )
@@ -232,3 +247,129 @@ def invoice_read_again(request, pk: int):
         return redirect("invoice-detail", pk=invoice.pk)
     messages.success(request, f"{invoice.original_filename} is back in the queue.")
     return redirect("batch-progress", pk=invoice.batch_id)
+
+
+# --- Fix an invoice (SPEC-009) ---
+
+
+def _is_pdf(invoice: Invoice) -> bool:
+    return invoice.original_filename.lower().endswith(".pdf")
+
+
+def _partners(cards) -> tuple[list, bool]:
+    if not any(card.choose_supplier for card in cards):
+        return [], False
+    try:
+        return sorted(get_client().list_partners(), key=lambda p: p.code), False
+    except AccountingError:
+        return [], True
+
+
+def _render_fix(request, invoice: Invoice, form, formset, status: int = 200):
+    cards = selectors.fix_cards(invoice)
+    checks = list(invoice.checks.all())
+    partners, partners_unavailable = _partners(cards)
+    return render(
+        request,
+        "invoices/fix.html",
+        {
+            "invoice": invoice,
+            "row": selectors.to_row(invoice),
+            "data": invoice.data or {},
+            "cards": cards,
+            "highlight": sorted({f for card in cards if not card.answered for f in card.fields}),
+            "checks": checks,
+            "passed": sum(1 for c in checks if c.passed and not c.details.get("skipped")),
+            "passed_checks": [c for c in checks if c.passed and not c.details.get("skipped")],
+            "failed_checks": [c for c in checks if not c.passed],
+            "skipped_checks": [c for c in checks if c.details.get("skipped")],
+            "open_cards": [card for card in cards if not card.answered],
+            "form": form,
+            "formset": formset,
+            "partners": partners,
+            "partners_unavailable": partners_unavailable,
+            "corrections": invoice.corrections.all(),
+            "history": invoice.history.order_by("id"),
+            "is_pdf": _is_pdf(invoice),
+            "attention": _attention(selectors.status_counts()),
+        },
+        status=status,
+    )
+
+
+def _not_editable(request, invoice: Invoice):
+    messages.error(
+        request, f"This invoice is {invoice.get_status_display()}, so it can’t be changed here."
+    )
+    return redirect("invoice-detail", pk=invoice.pk)
+
+
+def _go_to_next(invoice: Invoice):
+    following = selectors.next_to_review(invoice)
+    if following:
+        return redirect("invoice-detail", pk=following.pk)
+    return redirect("invoice-list")
+
+
+def _fix_post(request, invoice: Invoice):
+    if not is_editable(invoice):
+        return _not_editable(request, invoice)
+    form, formset = fix_forms(request.POST)
+    if not (form.is_valid() and formset.is_valid()):
+        messages.error(
+            request, "Some values need fixing (see the marked fields). Nothing was saved."
+        )
+        return _render_fix(request, invoice, form, formset, status=400)
+
+    actor = request.user.get_username()
+    answers = {
+        "handwriting_checked": form.cleaned_data["handwriting_checked"],
+        "supplier_code": form.cleaned_data["supplier_code"],
+    }
+    values = fix_values(form, formset)
+    try:
+        if request.POST.get("action") == "approve":
+            result = approve(invoice, values, actor, **answers)
+        else:
+            save_corrections(invoice, values, actor, **answers)
+            result = None
+    except NotEditable:
+        invoice.refresh_from_db()
+        return _not_editable(request, invoice)
+    except AccountingUnavailableForChecks:
+        messages.error(
+            request,
+            "The accounting system can’t be reached, so the checks can’t run. "
+            "Nothing was saved. Try again in a moment.",
+        )
+        return _render_fix(request, invoice, form, formset, status=503)
+
+    invoice.refresh_from_db()
+    number = invoice.invoice_number or invoice.original_filename
+    reason = selectors.to_row(invoice).reason
+    if result and result.accounting_id:
+        messages.success(request, f"{number} registered as {result.accounting_id}.")
+        return _go_to_next(invoice)
+    if result:
+        messages.error(request, f"{number} was not registered: {result.reason}")
+    elif request.POST.get("action") == "approve":
+        messages.info(request, f"Saved, but not sent. {reason}")
+    elif invoice.status == Status.READY:
+        messages.success(request, "Saved. All checks pass: ready to approve.")
+    else:
+        messages.info(request, f"Saved. {invoice.get_status_display()}: {reason}")
+    return redirect("invoice-detail", pk=invoice.pk)
+
+
+@require_POST
+def invoice_reject(request, pk: int):
+    invoice = _get_invoice(pk)
+    try:
+        reject(invoice, request.user.get_username(), request.POST.get("reason", ""))
+    except NotEditable:
+        return _not_editable(request, invoice)
+    except ValueError as exc:
+        messages.error(request, str(exc))
+        return redirect("invoice-detail", pk=invoice.pk)
+    messages.success(request, f"{invoice.invoice_number or invoice.original_filename} rejected.")
+    return _go_to_next(invoice)

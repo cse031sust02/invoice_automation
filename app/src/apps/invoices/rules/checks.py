@@ -212,7 +212,7 @@ def check_total(invoice: NormalizedInvoice) -> CheckOutcome:
     return _pass(5, name, f"Total matches subtotal + tax ({yen(expected)}).")
 
 
-def check_handwriting(invoice: NormalizedInvoice) -> CheckOutcome:
+def check_handwriting(invoice: NormalizedInvoice, checked_by: str | None = None) -> CheckOutcome:
     name = "Handwriting"
     flagged, notes = [], []
     for mark in invoice.handwritten_marks:
@@ -222,6 +222,15 @@ def check_handwriting(invoice: NormalizedInvoice) -> CheckOutcome:
         else:
             notes.append(mark)
     note_texts = [m.text for m in notes]
+    if flagged and checked_by:
+        return _pass(
+            6,
+            name,
+            f"Handwritten change checked against the original by {checked_by}.",
+            flagged=[m.text for m in flagged],
+            notes=note_texts,
+            checked_by=checked_by,
+        )
     if flagged:
         marks = ", ".join(f"'{m.text}'" for m in flagged)
         return _fail(
@@ -240,8 +249,22 @@ def check_handwriting(invoice: NormalizedInvoice) -> CheckOutcome:
     return _pass(6, name, "No handwriting.")
 
 
-def check_supplier(invoice: NormalizedInvoice, partners: list[PartnerRecord]) -> CheckOutcome:
+def check_supplier(
+    invoice: NormalizedInvoice,
+    partners: list[PartnerRecord],
+    chosen: dict[str, str] | None = None,
+) -> CheckOutcome:
     name = "Supplier"
+    picked = next((p for p in partners if chosen and p.code == chosen.get("code")), None)
+    if picked:
+        return _pass(
+            7,
+            name,
+            f"Chosen by {chosen.get('by')}: {picked.name} ({picked.code}).",
+            partner_code=picked.code,
+            method="chosen",
+            chosen_by=chosen.get("by"),
+        )
     match = match_partner(invoice.supplier_name, invoice.registration_no, partners)
     printed = invoice.supplier_name or invoice.registration_no or "(no supplier)"
     if match.conflict:
@@ -263,6 +286,7 @@ def check_supplier(invoice: NormalizedInvoice, partners: list[PartnerRecord]) ->
             registration_no=invoice.registration_no,
         )
     how = {
+        "chosen": "by a person",
         "registration_no": "by registration number",
         "name": "by name",
         "name_without_legal_form": "by name",
@@ -305,16 +329,22 @@ def check_duplicate(
 
 
 def run_checks(
-    invoice: NormalizedInvoice, partners: list[PartnerRecord], known: list[KnownInvoice]
+    invoice: NormalizedInvoice,
+    partners: list[PartnerRecord],
+    known: list[KnownInvoice],
+    reviews: dict | None = None,
 ) -> list[CheckOutcome]:
-    supplier = check_supplier(invoice, partners)
+    """`reviews`: decisions a person made, e.g. {"handwriting_checked_by": "demo",
+    "supplier_chosen": {"code": "P-1003", "by": "demo"}}. Arithmetic is never reviewed away."""
+    reviews = reviews or {}
+    supplier = check_supplier(invoice, partners, reviews.get("supplier_chosen"))
     return [
         check_required_fields(invoice),
         check_dates(invoice),
         check_lines_match_subtotal(invoice),
         check_tax(invoice),
         check_total(invoice),
-        check_handwriting(invoice),
+        check_handwriting(invoice, reviews.get("handwriting_checked_by")),
         supplier,
         check_duplicate(
             invoice, supplier.details.get("partner_code") if supplier.passed else None, known

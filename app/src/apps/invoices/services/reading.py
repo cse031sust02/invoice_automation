@@ -86,5 +86,6 @@ def read_again(invoice: Invoice, actor: str) -> None:
         raise CannotReadAgain("Only invoices that could not be read can be read again.")
     invoice.data = None
     invoice.read_error = ""
-    invoice.save(update_fields=["data", "read_error", "updated_at"])
+    invoice.reviews = {}
+    invoice.save(update_fields=["data", "read_error", "reviews", "updated_at"])
     set_status(invoice, Status.UPLOADED, actor=actor, reason="Read again, requested by a person.")

@@ -1,0 +1,215 @@
+{% extends "invoices/base.html" %}
+{% load static invoice_tags %}
+{% block title %}Review {{ row.invoice_number|default:invoice.original_filename }}{% endblock %}
+{% block main_class %}wide{% endblock %}
+{% block content %}
+<p class="sub"><a href="{% url 'invoice-list' %}">← Back to invoices</a></p>
+<div class="head">
+  <div>
+    <h1>Review {{ row.invoice_number|default:invoice.original_filename }}
+      {% include "invoices/_status.html" with status=invoice.status label=invoice.get_status_display %}</h1>
+    <p class="sub"><span class="jp">{{ data.supplier_name|default:"Unknown supplier" }}</span> · {{ data.total|yen }} · {{ invoice.original_filename }}</p>
+  </div>
+</div>
+
+<div class="split fix">
+  <section class="doc" aria-label="Original invoice">
+    <div class="doc-bar">
+      <span class="sub">Original invoice</span>
+      <button type="button" class="btn ghost small" data-view="{% url 'invoice-file' invoice.pk %}" data-kind="{% if is_pdf %}pdf{% else %}image{% endif %}" data-name="{{ invoice.original_filename }}">Enlarge &amp; zoom</button>
+    </div>
+    {% if is_pdf %}
+      <iframe src="{% url 'invoice-file' invoice.pk %}" title="{{ invoice.original_filename }}"></iframe>
+    {% else %}
+      <img src="{% url 'invoice-file' invoice.pk %}" alt="{{ invoice.original_filename }}" class="zoomable" data-view="{% url 'invoice-file' invoice.pk %}" data-kind="image" data-name="{{ invoice.original_filename }}" title="Click to enlarge">
+    {% endif %}
+  </section>
+
+  <div class="stack">
+    <form method="post" id="fix-form" novalidate>
+    {% csrf_token %}
+
+    {# 1. The verdict: can this be registered, and if not, what is left to do #}
+    {% if open_cards %}
+    <section class="verdict todo" aria-label="Summary">
+      <div class="vicon">!</div>
+      <div>
+        <div class="vtitle">{{ open_cards|length }} thing{{ open_cards|length|pluralize }} to fix before this can be registered</div>
+        <ol class="vlist">{% for card in open_cards %}<li><a href="#card-{{ card.number }}">{{ card.title }}</a></li>{% endfor %}</ol>
+        <div class="vsteps"><span class="on">1. Fix</span> → <span>2. Save &amp; check again</span> → <span>3. Approve &amp; register</span></div>
+      </div>
+    </section>
+    {% elif invoice.status == "READY" %}
+    <section class="verdict ok" aria-label="Summary">
+      <div class="vicon">✓</div>
+      <div>
+        <div class="vtitle">Ready to register: all {{ checks|length }} checks passed</div>
+        <p>Compare the values with the original, then approve. You can still correct any field.</p>
+      </div>
+    </section>
+    {% else %}
+    <section class="verdict todo" aria-label="Summary">
+      <div class="vicon">!</div>
+      <div><div class="vtitle">{{ invoice.get_status_display }}</div><p>{{ row.reason }}</p></div>
+    </section>
+    {% endif %}
+
+    {# 2. One card per problem: what is wrong, the numbers, how to fix it #}
+    {% if cards %}
+    <section class="confirm" aria-label="What needs fixing">
+      {% for card in cards %}
+      <div class="qcard{% if card.answered %} answered{% endif %}" id="card-{{ card.number }}" data-card="{{ card.number }}"{% if card.fill %} data-fill-target="{{ card.fill|json_attr }}"{% endif %}>
+        <div class="qhead">
+          <span class="qnum">Check {{ card.number }}</span>
+          <span class="qtitle">{{ card.title }}</span>
+          <span class="pill {% if card.answered %}done{% else %}todo{% endif %}" data-pill>{% if card.answered %}Answered{% else %}To fix{% endif %}</span>
+        </div>
+        <div class="qrow"><span class="qlabel">What’s wrong</span><span>{{ card.message }}</span></div>
+
+        {% if card.compare %}
+        <table class="compare">
+          <thead><tr><th></th><th class="num">On the invoice</th><th class="num">Calculated</th><th class="num">Difference</th></tr></thead>
+          <tbody>{% for label, printed, calculated in card.compare %}
+            <tr><th scope="row">{{ label }}</th><td class="num bad">{{ printed|yen }}</td><td class="num good">{{ calculated|yen }}</td>
+              <td class="num">{{ card.difference|signed_yen }}</td></tr>
+          {% endfor %}</tbody>
+        </table>
+        {% endif %}
+
+        {% if card.number == 6 and card.marks %}
+        <div class="qrow"><span class="qlabel">Handwriting read</span>
+          <ul class="marks">{% for mark in card.marks %}<li><span class="jp">“{{ mark.text }}”</span>{% if mark.description %}<span class="sub"> · {{ mark.description }}</span>{% endif %}</li>{% endfor %}</ul>
+        </div>
+        {% endif %}
+
+        <div class="qrow"><span class="qlabel">How to fix</span><span>{{ card.how }}</span></div>
+
+        <div class="qaction">
+        {% if card.number == 6 %}
+          <label class="tick"><input type="checkbox" name="{{ form.handwriting_checked.html_name }}" id="{{ form.handwriting_checked.id_for_label }}" data-question{% if form.handwriting_checked.value %} checked{% endif %}>
+            I checked the handwritten change against the original</label>
+        {% endif %}
+        {% if card.choose_supplier %}
+          {% if partners_unavailable %}
+            <p class="sub">The partner list can’t be loaded right now: the accounting system is unavailable.</p>
+            <input type="hidden" name="{{ form.supplier_code.html_name }}" value="{{ form.supplier_code.value|default:'' }}">
+          {% else %}
+          <select name="{{ form.supplier_code.html_name }}" id="{{ form.supplier_code.id_for_label }}" aria-label="Which supplier is this?" data-question>
+            <option value="">Choose a supplier…</option>
+            {% for p in partners %}<option value="{{ p.code }}"{% if form.supplier_code.value == p.code %} selected{% endif %}>{{ p.name }} ({{ p.code }}, {{ p.registration_no }})</option>{% endfor %}
+          </select>
+          {% endif %}
+        {% endif %}
+        {% if card.fill %}
+          <button type="button" class="btn ghost small" data-fill="{{ card.fill|json_attr }}">{{ card.fill_label }}</button>
+        {% endif %}
+        </div>
+      </div>
+      {% endfor %}
+    </section>
+    {% endif %}
+
+    {# 3. Every check: problems first, passed ones folded #}
+    <section class="panel" aria-label="Automatic checks"><div class="ph"><h2>Automatic checks</h2>
+      <span class="score{% if passed == checks|length %} all{% endif %}">{{ passed }} of {{ checks|length }} passed</span></div><div class="pb">
+      {% if failed_checks %}
+      <div class="group-label bad">Not passed</div>
+      <ul class="checks">
+      {% for check in failed_checks %}
+        <li class="fail"><span class="mark">✕</span><span><strong>{{ check.number }}. {{ check.name }}</strong> · {{ check.message }}</span></li>
+      {% endfor %}
+      </ul>
+      {% endif %}
+      {% if skipped_checks %}
+      <div class="group-label">Not run yet</div>
+      <ul class="checks">
+      {% for check in skipped_checks %}
+        <li class="skip"><span class="mark">–</span><span><strong>{{ check.number }}. {{ check.name }}</strong> · {{ check.message }}</span></li>
+      {% endfor %}
+      </ul>
+      {% endif %}
+      <details class="passed"{% if not failed_checks %} open{% endif %}>
+        <summary class="group-label good">✓ Passed ({{ passed_checks|length }})</summary>
+        <ul class="checks">
+        {% for check in passed_checks %}
+          <li class="pass"><span class="mark">✓</span><span><strong>{{ check.number }}. {{ check.name }}</strong> · {{ check.message }}</span></li>
+        {% endfor %}
+        </ul>
+      </details>
+    </div></section>
+
+    <section class="panel" aria-label="Invoice details"><div class="ph"><h2>Invoice details</h2><span class="sub">You can correct any field</span></div><div class="pb">
+      {% if form.non_field_errors %}<div class="msg error">{{ form.non_field_errors|join:" " }}</div>{% endif %}
+      <div class="grid2">
+        {% include "invoices/_field.html" with field=form.supplier_name %}
+        {% include "invoices/_field.html" with field=form.registration_no %}
+        {% include "invoices/_field.html" with field=form.invoice_number %}
+        <div></div>
+        {% include "invoices/_field.html" with field=form.issue_date %}
+        {% include "invoices/_field.html" with field=form.due_date %}
+      </div>
+
+      {{ formset.management_form }}
+      {% if formset.non_form_errors %}<div class="msg error">{{ formset.non_form_errors|join:" " }}</div>{% endif %}
+      <div class="lines-wrap">
+      <table class="lines">
+        <thead><tr><th>Description</th><th class="num">Qty</th><th>Unit</th><th class="num">Unit price</th><th class="num">Amount</th><th>Tax</th><th><span class="sr">Remove</span></th></tr></thead>
+        <tbody id="lines">
+        {% for f in formset %}
+          {% include "invoices/_line.html" with f=f %}
+        {% endfor %}
+        </tbody>
+      </table>
+      </div>
+      <template id="line-template">{% include "invoices/_line.html" with f=formset.empty_form %}</template>
+      <button type="button" class="btn ghost small" id="add-line">+ Add line</button>
+
+      <table class="totals">
+        <thead><tr><th></th><th class="num">On the invoice</th><th class="num">Calculated</th><th class="num">Match</th></tr></thead>
+        <tbody>
+          {% include "invoices/_total.html" with field=form.subtotal label="Subtotal" calc="subtotal" %}
+          {% include "invoices/_total.html" with field=form.t10_taxable label="10% taxable amount" calc="T10-taxable" %}
+          {% include "invoices/_total.html" with field=form.t10_tax label="10% tax" calc="T10-tax" %}
+          {% include "invoices/_total.html" with field=form.t08_taxable label="8% taxable amount" calc="T08-taxable" %}
+          {% include "invoices/_total.html" with field=form.t08_tax label="8% tax" calc="T08-tax" %}
+          {% include "invoices/_total.html" with field=form.tax_total label="Tax" calc="tax" %}
+          {% include "invoices/_total.html" with field=form.total label="Total" calc="total" %}
+        </tbody>
+      </table>
+      <p class="sub">Calculated values follow the accounting system: tax per rate, rounded down. The checks decide when you save.</p>
+    </div></section>
+
+    <div class="actions fix-actions">
+      <span class="sub" id="approve-hint"></span>
+      <button type="submit" name="action" value="save" class="btn ghost">Save &amp; check again</button>
+      <button type="submit" name="action" value="approve" class="btn" id="approve">Approve &amp; register</button>
+    </div>
+    </form>
+
+    <details class="panel reject">
+      <summary class="ph"><h2>Reject this invoice</h2><span class="sub">It will not be registered. This is final.</span></summary>
+      <form method="post" action="{% url 'invoice-reject' invoice.pk %}" class="pb">{% csrf_token %}
+        <label for="reject-reason">Reason</label>
+        <textarea id="reject-reason" name="reason" rows="2" required placeholder="e.g. The supplier will send a corrected invoice."></textarea>
+        <button type="submit" class="btn danger">Reject invoice</button>
+      </form>
+    </details>
+
+    {% if corrections %}
+    <section class="panel"><div class="ph"><h2>Changes made</h2></div><div class="pb history">
+      {% for c in corrections %}
+        <div>{{ c.created_at|date:"Y-m-d H:i" }} · {{ c.actor }} · <strong>{{ c.field }}</strong>: <span class="jp">{{ c.old_value|default:"(empty)" }}</span> → <span class="jp">{{ c.new_value|default:"(empty)" }}</span></div>
+      {% endfor %}
+    </div></section>
+    {% endif %}
+
+    <section class="panel"><div class="ph"><h2>History</h2></div><div class="pb history">
+      {% for change in history %}
+        <div>{{ change.created_at|date:"Y-m-d H:i" }} · {{ change.get_to_status_display }} · {{ change.actor }}: {{ change.reason }}</div>
+      {% endfor %}
+    </div></section>
+  </div>
+</div>
+{{ highlight|json_script:"highlight" }}
+{% endblock %}
+{% block scripts %}{{ block.super }}<script src="{% static 'invoices/fix.js' %}"></script>{% endblock %}

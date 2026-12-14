@@ -51,6 +51,8 @@ class Invoice(models.Model):
     invoice_number = models.CharField(max_length=100, blank=True, db_index=True)
     accounting_id = models.CharField(max_length=20, blank=True)
     read_error = models.TextField(blank=True)
+    # Decisions a person made instead of a check, with who made them (SPEC-009).
+    reviews = models.JSONField(default=dict, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -163,3 +165,20 @@ class ReaderPause(models.Model):
 
     def __str__(self) -> str:
         return f"Paused until {self.paused_until}" if self.paused_until else "Not paused"
+
+
+class Correction(models.Model):
+    """One field a person changed. The LLM's answer stays untouched in Extraction."""
+
+    invoice = models.ForeignKey(Invoice, on_delete=models.CASCADE, related_name="corrections")
+    field = models.CharField(max_length=60)
+    old_value = models.TextField(blank=True)
+    new_value = models.TextField(blank=True)
+    actor = models.CharField(max_length=150)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at", "-id"]
+
+    def __str__(self) -> str:
+        return f"{self.field}: {self.old_value} → {self.new_value} by {self.actor}"

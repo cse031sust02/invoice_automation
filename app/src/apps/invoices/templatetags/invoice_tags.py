@@ -1,3 +1,5 @@
+import json
+
 from django import template
 
 from apps.invoices.models import Status
@@ -35,3 +37,18 @@ def preview_kind(filename: str) -> str:
 def file_link(invoice):
     """A file name that previews the invoice on hover and opens it on click."""
     return {"invoice": invoice, "kind": preview_kind(invoice.original_filename)}
+
+
+@register.filter
+def json_attr(value) -> str:
+    """JSON for a data-* attribute; the template's autoescaping makes it attribute-safe."""
+    return json.dumps(value, ensure_ascii=False)
+
+
+@register.filter
+def signed_yen(value) -> str:
+    """+¥1 / −¥1, for differences."""
+    if value is None or value == "":
+        return "—"
+    value = int(value)
+    return f"{'+' if value > 0 else '−' if value < 0 else ''}¥{abs(value):,}"

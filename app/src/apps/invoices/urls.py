@@ -13,5 +13,6 @@ urlpatterns = [
     path("batches/<int:pk>/register/", views.batch_register, name="batch-register"),
     path("invoices/<int:pk>/", views.invoice_detail, name="invoice-detail"),
     path("invoices/<int:pk>/file/", views.invoice_file, name="invoice-file"),
+    path("invoices/<int:pk>/reject/", views.invoice_reject, name="invoice-reject"),
     path("invoices/<int:pk>/retry/", views.invoice_read_again, name="invoice-read-again"),
 ]

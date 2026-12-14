@@ -65,7 +65,7 @@ def check_invoice(
     partners, known = load_reference_data(client or get_client())
     known += known_with_us(invoice)
 
-    outcomes = run_checks(invoice_from_data(invoice.data), partners, known)
+    outcomes = run_checks(invoice_from_data(invoice.data), partners, known, invoice.reviews)
     status, reason = decide_status(outcomes)
     supplier = outcomes[6]
 

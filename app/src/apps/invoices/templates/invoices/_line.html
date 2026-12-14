@@ -1,0 +1,9 @@
+<tr class="line{% if f.errors %} err{% endif %}">
+  <td>{{ f.description }}{% for e in f.description.errors %}<div class="ferr">{{ e }}</div>{% endfor %}</td>
+  <td class="qty">{{ f.quantity }}{% for e in f.quantity.errors %}<div class="ferr">{{ e }}</div>{% endfor %}</td>
+  <td class="unit">{{ f.unit }}</td>
+  <td>{{ f.unit_price }}{% for e in f.unit_price.errors %}<div class="ferr">{{ e }}</div>{% endfor %}</td>
+  <td>{{ f.amount }}{% for e in f.amount.errors %}<div class="ferr">{{ e }}</div>{% endfor %}</td>
+  <td>{{ f.tax_code }}{% for e in f.tax_code.errors %}<div class="ferr">{{ e }}</div>{% endfor %}</td>
+  <td class="rm"><label title="Remove this line">{{ f.DELETE }}<span class="sr">Remove</span>✕</label></td>
+</tr>
