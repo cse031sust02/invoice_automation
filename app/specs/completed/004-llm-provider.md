@@ -1,7 +1,7 @@
 # SPEC-004 — LLM Provider Interface: Gemini + Replay
 
 ## Status
-Active
+Completed
 
 ## Goal
 Turn an invoice file into raw printed text, field by field, through one interface that can be backed by Gemini or by saved answers.
@@ -83,18 +83,18 @@ None.
 
 ## Acceptance Criteria
 Automated (no network, no key):
-- [ ] `parse_raw_invoice()` accepts a valid answer and keeps every value as the printed string.
-- [ ] `parse_raw_invoice()` raises `TranscriptionError` for invalid JSON, a missing `lines` list or a non-string value.
-- [ ] The replay provider returns the saved `RawInvoice` for a known file and raises `TranscriptionError` for an unknown one.
-- [ ] The Gemini provider, with a fake SDK client, sends the prompt, the schema and the file with its MIME type, and returns a `Transcription` with token counts.
-- [ ] The Gemini provider retries a 429 / 5xx and then succeeds; a 400 is not retried; after 3 failures it raises `TranscriptionError`.
-- [ ] `get_provider()` returns the provider named by `LLM_PROVIDER`; `gemini` without a key raises `ImproperlyConfigured`.
-- [ ] There is a recording for each of the 12 samples, and each one parses.
-- [ ] The recordings keep raw values: invoice 11 has a 令和 date, invoice 12 has a `△` amount, invoice 08 has a handwritten mark near `due_date`.
+- [x] `parse_raw_invoice()` accepts a valid answer and keeps every value as the printed string.
+- [x] `parse_raw_invoice()` raises `TranscriptionError` for invalid JSON, a missing `lines` list or a non-string value.
+- [x] The replay provider returns the saved `RawInvoice` for a known file and raises `TranscriptionError` for an unknown one.
+- [x] The Gemini provider, with a fake SDK client, sends the prompt, the schema and the file with its MIME type, and returns a `Transcription` with token counts.
+- [x] The Gemini provider retries a 429 / 5xx and then succeeds; a 400 is not retried; after 3 failures it raises `TranscriptionError`.
+- [x] `get_provider()` returns the provider named by `LLM_PROVIDER`; `gemini` without a key raises `ImproperlyConfigured`.
+- [x] There is a recording for each of the 12 samples, and each one parses.
+- [x] The recordings keep raw values: invoice 11 has a 令和 date, invoice 12 has a `△` amount, invoice 08 has a handwritten mark near `due_date`.
 
 By hand, with a key (recorded in the review):
-- [ ] `manage.py transcribe samples/invoices/invoice_02.pdf` returns all 26 lines from both pages.
-- [ ] `manage.py record_transcriptions samples/invoices/` creates the 12 recordings.
+- [x] `manage.py transcribe samples/invoices/invoice_02.pdf` returns all 26 lines from both pages.
+- [x] `manage.py record_transcriptions samples/invoices/` creates the 12 recordings.
 
 ## Findings
 - All 12 samples recorded with `gemini-3.6-flash`: 7–67 s and about 1,000–1,600 input / 1,000–4,900 output tokens per invoice (output includes thinking).
