@@ -1,5 +1,7 @@
 """TASK-006a: models, status transitions and the status log."""
 
+import re
+
 import pytest
 from django.core.files.base import ContentFile
 
@@ -69,5 +71,5 @@ def test_log_keeps_every_change_in_order():
 def test_uploaded_file_gets_a_generated_name():
     invoice = make_invoice()
     assert invoice.original_filename == "a.pdf"
-    assert "a.pdf" not in invoice.file.name
-    assert invoice.file.name.startswith("invoices/") and invoice.file.name.endswith(".pdf")
+    # invoices/<32 hex chars>.pdf: the uploaded name is never used
+    assert re.fullmatch(r"invoices/[0-9a-f]{32}\.pdf", invoice.file.name), invoice.file.name

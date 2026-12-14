@@ -22,6 +22,7 @@ def test_confirm_groups_the_samples(clerk, samples_read):
     assert html.count('name="invoice"') == 8
     assert html.count("checked") == 8
     assert "Register 8 invoices · ¥3,519,715" in html
+    assert "12 invoices read — please confirm" in html
     assert html.count('class="pv"') == 12  # every file name previews on hover
 
 

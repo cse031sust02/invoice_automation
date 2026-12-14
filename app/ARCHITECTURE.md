@@ -134,10 +134,11 @@ src/
 │   ├── models.py                 # Batch, Invoice, Extraction, CheckResult, StatusChange, RegistrationAttempt, Correction, Decision
 │   ├── selectors.py, timeline.py     # queries; the story of each invoice
 │   ├── services/                 # intake, reading, checking, registration, review, blocked
-│   ├── rules/                    # normalize, checks, partners, payload
+│   ├── rules/                    # normalize, checks, partners, payload, usage, reconcile
 │   ├── views.py, forms.py, serializers.py, urls.py
 │   ├── templates/invoices/
-│   ├── management/commands/      # run_worker, process_folder, register_ready, transcribe
+│   ├── management/commands/      # run_worker, process_folder, register_ready, transcribe,
+│   │                             # usage_report, reconcile
 │   └── tests/
 └── integrations/
     ├── accounting/               # API client: typed calls, error mapping
@@ -148,5 +149,6 @@ src/
 
 - [Feature: invoice intake](docs/features/invoice-intake.md)
 - [Decisions](docs/decisions/)
+- [Running it for real: cost, time, limits](docs/production.md)
 - [Sample invoices](docs/discovery/invoices.md)
 - [UI prototype](docs/prototype/index.html)

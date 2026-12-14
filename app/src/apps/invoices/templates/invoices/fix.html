@@ -77,8 +77,9 @@
         {% endif %}
 
         {% if card.number == 6 and card.marks %}
-        <div class="qrow"><span class="qlabel">Handwriting read</span>
-          <ul class="marks">{% for mark in card.marks %}<li><span class="jp">“{{ mark.text }}”</span>{% if mark.description %}<span class="sub"> · {{ mark.description }}</span>{% endif %}</li>{% endfor %}</ul>
+        <div class="qrow"><span class="qlabel">AI’s reading</span>
+          <div><ul class="marks">{% for mark in card.marks %}<li><span class="jp">“{{ mark.text }}”</span>{% if mark.description %}<span class="sub"> · AI’s guess: {{ mark.description }}</span>{% endif %}</li>{% endfor %}</ul>
+          <span class="sub">Not verified. Handwriting is often misread, including which value it changes. Go by the original.</span></div>
         </div>
         {% endif %}
 

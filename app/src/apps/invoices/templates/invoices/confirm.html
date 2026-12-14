@@ -31,7 +31,7 @@
 {% else %}
   <div class="head"><div>
     <p class="sub"><a href="{% url 'batch-progress' batch.pk %}">← Reading</a></p>
-    <h1>{{ ready|length|add:review|length|add:blocked|length }} invoices read — please confirm</h1>
+    <h1>{{ read_count }} invoice{{ read_count|pluralize }} read — please confirm</h1>
     <p>Nothing has been sent to the accounting system yet. You decide what gets registered.</p>
   </div></div>
 

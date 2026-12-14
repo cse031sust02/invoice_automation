@@ -57,6 +57,8 @@ def test_needs_review_opens_the_fix_screen(clerk, samples_read):
     assert "Please confirm the handwritten change" in html
     assert "I checked the handwritten change against the original" in html
     assert "7 of 8 passed" in html
+    assert "AI’s guess:" in html  # the model's description is not shown as fact
+    assert "Go by the original." in html
     assert 'value="2026-02-25"' in html  # the due date in a date picker
 
 

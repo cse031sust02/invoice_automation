@@ -1,7 +1,7 @@
 # SPEC-010 — Can't Register Details, Activity Log and Invoice Timeline
 
 ## Status
-Active
+Completed
 
 ## Goal
 A clerk sees exactly why an invoice can't be registered and what can be done about it, and can look up what happened to any invoice in one log.
@@ -75,18 +75,18 @@ CANNOT_REGISTER → NEEDS_REVIEW (correct the values) and CANNOT_REGISTER → RE
 - `GET /log/?kind=…&q=…&page=…`
 
 ## Acceptance Criteria
-- [ ] 07 shows the duplicate card with *This upload* and *Already have* side by side, linking to the earlier upload (01) or showing its accounting ID once 01 is registered.
-- [ ] **Discard duplicate** sets REJECTED with the clerk's name and the duplicate in the reason; nothing is sent.
-- [ ] **It's a different invoice** moves 07 to Needs review and opens the fix screen; saving it unchanged puts it back to Can't register (check 8 still decides).
-- [ ] 10 shows the supplier card; **Check again** keeps it Can't register while the partner is missing, and moves it on once the partner list contains it (tested with a stubbed partner list).
-- [ ] An invoice the accounting system refused shows the error code and message.
-- [ ] Check again and Correct are refused for any status other than Can't register.
-- [ ] The activity log lists events newest first with invoice, what happened and who; filters, counts, search and paging work; internal steps are left out.
-- [ ] Invoice 09's timeline reads, in order: Uploaded, Read by AI, Checked: needs review, Corrected Total (¥147,497 → ¥147,496 by the clerk), Checked again → Ready, Sent, Registered as ACC-….
-- [ ] Handwriting confirmations, withdrawals and supplier choices are recorded with time and actor, once per change.
-- [ ] Registered invoices mark each corrected value with who corrected it and what the AI read; the fix screen shows what the AI read under changed fields.
-- [ ] Refused sends appear in the timeline and under Problems.
-- [ ] Browser walk-through: 07 discarded, 10 checked again; after fixing 08 and 09, 09's page and the activity log tell the story.
+- [x] 07 shows the duplicate card with *This upload* and *Already have* side by side, linking to the earlier upload (01) or showing its accounting ID once 01 is registered.
+- [x] **Discard duplicate** sets REJECTED with the clerk's name and the duplicate in the reason; nothing is sent.
+- [x] **It's a different invoice** moves 07 to Needs review and opens the fix screen; saving it unchanged puts it back to Can't register (check 8 still decides).
+- [x] 10 shows the supplier card; **Check again** keeps it Can't register while the partner is missing, and moves it on once the partner list contains it (tested with a stubbed partner list).
+- [x] An invoice the accounting system refused shows the error code and message.
+- [x] Check again and Correct are refused for any status other than Can't register.
+- [x] The activity log lists events newest first with invoice, what happened and who; filters, counts, search and paging work; internal steps are left out.
+- [x] Invoice 09's timeline reads, in order: Uploaded, Read by AI, Checked: needs review, Corrected Total (¥147,497 → ¥147,496 by the clerk), Checked again → Ready, Sent, Registered as ACC-….
+- [x] Handwriting confirmations, withdrawals and supplier choices are recorded with time and actor, once per change.
+- [x] Registered invoices mark each corrected value with who corrected it and what the AI read; the fix screen shows what the AI read under changed fields.
+- [x] Refused sends appear in the timeline and under Problems.
+- [x] Browser walk-through: 07 discarded, 10 checked again; after fixing 08 and 09, 09's page and the activity log tell the story.
 
 ## Security
 - Login and CSRF as everywhere. Only Can't register invoices accept these actions.

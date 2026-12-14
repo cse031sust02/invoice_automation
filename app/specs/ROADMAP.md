@@ -15,7 +15,7 @@ Specs are built one at a time, in this order. Each is approved before it starts 
 | 008 | Invoices list, upload, reading progress, confirm & register | M3 Screens | Must |
 | 009 | Fix an invoice (review, correct, approve, reject) | M3 Screens | Should |
 | 010 | Can't register details, activity log, invoice timeline | M3 Screens | Should |
-| 011 | Accuracy evaluation against hand-checked answers | M4 Proof | Should |
+| 011 | Accuracy evaluation against hand-checked answers (cut) | M4 Proof | Should |
 | 012 | Cost estimate, limits, README, demo | M4 Proof | Must |
 
 ## Milestones
@@ -29,3 +29,5 @@ Specs are built one at a time, in this order. Each is approved before it starts 
 | M4 Proof | Measured accuracy, cost estimate and a demo. |
 
 "Should" specs are cut first if time runs short: 010, then 009, then 011.
+
+011 was cut to finish 012. Every correction is already stored next to what the AI read (`Correction`), so accuracy can be measured later from real use without changing the app.

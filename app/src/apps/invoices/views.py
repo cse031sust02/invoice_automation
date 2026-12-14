@@ -238,6 +238,7 @@ def batch_confirm(request, pk: int):
     batch = _get_batch(pk)
     rows = selectors.batch_rows(batch.pk)
     ready = [r for r in rows if r.status == Status.READY]
+    busy = [r for r in rows if r.status in (Status.UPLOADED, Status.READING)]
     result = (
         request.session.pop(RESULT_KEY.format(batch.pk), None) if "done" in request.GET else None
     )
@@ -252,7 +253,8 @@ def batch_confirm(request, pk: int):
             "blocked": [
                 r for r in rows if r.status in (Status.CANNOT_REGISTER, Status.READ_FAILED)
             ],
-            "busy": [r for r in rows if r.status in (Status.UPLOADED, Status.READING)],
+            "busy": busy,
+            "read_count": len(rows) - len(busy),
             "result": result,
             "attention": _attention(selectors.status_counts()),
         },
