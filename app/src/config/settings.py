@@ -19,6 +19,8 @@ def env_bool(name: str, default: bool) -> bool:
 
 
 DEBUG = env_bool("DJANGO_DEBUG", True)
+# Local demos: fill the login form with APP_USERNAME / APP_PASSWORD. Never when DEBUG is off.
+LOGIN_PREFILL = env_bool("LOGIN_PREFILL", True)
 
 _DEV_SECRET_KEY = "dev-only-insecure-key-do-not-use-in-production"
 SECRET_KEY = env("DJANGO_SECRET_KEY", _DEV_SECRET_KEY)

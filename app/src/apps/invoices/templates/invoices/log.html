@@ -1,0 +1,54 @@
+{% extends "invoices/base.html" %}
+{% load invoice_tags %}
+{% block title %}Activity log{% endblock %}
+{% block nav_log %}on{% endblock %}
+{% block content %}
+<div class="head">
+  <div>
+    <h1>Activity log</h1>
+    <p><a href="{% url 'invoice-list' %}">Invoices</a> shows where each invoice is <em>now</em>. This log shows <em>everything that happened</em>, newest first: what the checks found, what people corrected or decided, and what was registered. Open an invoice to read its whole story.</p>
+  </div>
+</div>
+
+<form method="get" class="logsearch">
+  {% if kind %}<input type="hidden" name="kind" value="{{ kind }}">{% endif %}
+  <input type="text" name="q" value="{{ query }}" placeholder="Search by invoice number, file name or accounting ID" aria-label="Search">
+  <button type="submit" class="btn ghost">Search</button>
+  {% if query %}<a href="?{% if kind %}kind={{ kind }}{% endif %}" class="sub">Clear</a>{% endif %}
+</form>
+
+<nav class="tabs">
+  {% for value, label, n in tabs %}
+    <a href="?{% if value %}kind={{ value }}{% endif %}{% if query %}&amp;q={{ query|urlencode }}{% endif %}" class="{% if value == kind %}on{% endif %}">{{ label }} ({{ n }})</a>
+  {% endfor %}
+</nav>
+
+<div class="panel">
+  {% if events %}
+  <table class="log">
+    <thead><tr><th>When</th><th>Invoice</th><th>What happened</th><th>By</th></tr></thead>
+    <tbody>
+    {% for e in events %}
+      <tr class="ev-row {{ e.kind }}">
+        <td class="sub num">{{ e.time|date:"Y-m-d H:i:s" }}</td>
+        <td><a href="{% url 'invoice-detail' e.invoice.pk %}"><strong>{{ e.invoice.invoice_number|default:e.invoice.original_filename }}</strong></a>
+          <div class="sub">{{ e.invoice.original_filename }}{% if e.invoice.accounting_id %} · {{ e.invoice.accounting_id }}{% endif %}</div></td>
+        <td><span class="mark-dot" aria-hidden="true"></span><strong class="ev-title">{{ e.title }}</strong>{% if e.detail %}<div class="ev-detail">{{ e.detail }}</div>{% endif %}</td>
+        <td>{% if e.actor == "system" %}<span class="sub">System</span>{% else %}<strong class="who-person">{{ e.actor }}</strong>{% endif %}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <div class="empty">{% if query %}Nothing matches “{{ query }}”.{% else %}Nothing has happened yet. Upload invoices to start.{% endif %}</div>
+  {% endif %}
+</div>
+
+{% if page.num_pages > 1 %}
+<nav class="pager" aria-label="Pages">
+  {% if page.has_previous %}<a class="btn ghost small" href="?{% if kind %}kind={{ kind }}&amp;{% endif %}{% if query %}q={{ query|urlencode }}&amp;{% endif %}page={{ page.previous_page_number }}">← Newer</a>{% endif %}
+  <span class="sub">Page {{ page.number }} of {{ page.num_pages }}</span>
+  {% if page.has_next %}<a class="btn ghost small" href="?{% if kind %}kind={{ kind }}&amp;{% endif %}{% if query %}q={{ query|urlencode }}&amp;{% endif %}page={{ page.next_page_number }}">Older →</a>{% endif %}
+</nav>
+{% endif %}
+{% endblock %}

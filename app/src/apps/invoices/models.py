@@ -182,3 +182,25 @@ class Correction(models.Model):
 
     def __str__(self) -> str:
         return f"{self.field}: {self.old_value} → {self.new_value} by {self.actor}"
+
+
+class Decision(models.Model):
+    """A question a person answered instead of a check (SPEC-009), with when and who."""
+
+    class Kind(models.TextChoices):
+        HANDWRITING_CONFIRMED = "handwriting_confirmed", "Confirmed the handwritten change"
+        HANDWRITING_WITHDRAWN = "handwriting_withdrawn", "Withdrew the handwriting confirmation"
+        SUPPLIER_CHOSEN = "supplier_chosen", "Chose the supplier"
+        SUPPLIER_CLEARED = "supplier_cleared", "Cleared the supplier choice"
+
+    invoice = models.ForeignKey(Invoice, on_delete=models.CASCADE, related_name="decisions")
+    kind = models.CharField(max_length=30, choices=Kind.choices)
+    value = models.CharField(max_length=60, blank=True)  # e.g. the partner code chosen
+    actor = models.CharField(max_length=150)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at", "-id"]
+
+    def __str__(self) -> str:
+        return f"{self.get_kind_display()} {self.value} by {self.actor}".replace("  ", " ")

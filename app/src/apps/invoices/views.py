@@ -1,7 +1,10 @@
+import os
+from dataclasses import dataclass
 from pathlib import Path
 
 from django.conf import settings
 from django.contrib import messages
+from django.contrib.auth import views as auth_views
 from django.contrib.auth.decorators import login_not_required
 from django.http import FileResponse, Http404
 from django.shortcuts import redirect, render
@@ -12,10 +15,11 @@ from django.views.decorators.http import require_POST
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from apps.invoices import selectors
+from apps.invoices import selectors, timeline
 from apps.invoices.forms import UploadForm, fix_forms, fix_values
 from apps.invoices.models import Batch, Invoice, Status
 from apps.invoices.serializers import BatchProgressSerializer
+from apps.invoices.services.blocked import NotBlocked, check_again, correct, discard_duplicate
 from apps.invoices.services.checking import AccountingUnavailableForChecks
 from apps.invoices.services.intake import create_batch
 from apps.invoices.services.reading import CannotReadAgain, read_again
@@ -30,6 +34,19 @@ from apps.invoices.services.review import (
 from apps.invoices.services.system import system_status
 from integrations.accounting import AccountingError, get_client
 from integrations.llm.base import MIME_TYPES
+
+
+class LoginView(auth_views.LoginView):
+    """Django's login, with the demo account filled in for local runs (DEBUG only)."""
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        username = os.environ.get("APP_USERNAME", "").strip()
+        password = os.environ.get("APP_PASSWORD", "")
+        if settings.DEBUG and settings.LOGIN_PREFILL and username and password:
+            context["prefill"] = {"username": username, "password": password}
+        return context
+
 
 LIST_TABS = [
     (None, "All"),
@@ -73,6 +90,47 @@ def _get_invoice(pk: int) -> Invoice:
         raise Http404("No such invoice") from exc
 
 
+def _story(invoice: Invoice) -> dict:
+    """The timeline and what people corrected, for every invoice page."""
+    corrected = timeline.corrected_values(invoice)
+    lines = (invoice.data or {}).get("lines", [])
+    line_notes = []
+    for i in range(len(lines)):
+        notes = {
+            path.rsplit(".", 1)[1]: value
+            for path, value in corrected.items()
+            if path.startswith(f"lines[{i}].")
+        }
+        whole = corrected.get(f"lines[{i}]")
+        notes["added"] = whole if whole and whole.ai == "(empty)" else None
+        line_notes.append(notes)
+    removed = [
+        value
+        for path, value in corrected.items()
+        if (m := timeline.LINE_PATH.match(path))
+        and m[2] is None
+        and int(m[1]) >= len(lines)
+        and value.ai != "(empty)"
+    ]
+    ai_notes = {}
+    for path, value in corrected.items():
+        if m := timeline.LINE_PATH.match(path):
+            if m[2]:
+                ai_notes[f"lines-{m[1]}-{m[2]}"] = value
+        elif m := timeline.TAX_PATH.match(path):
+            short = "taxable" if m[2] == "taxable_amount" else "tax"
+            ai_notes[f"{m[1].lower()}_{short}"] = value
+        else:
+            ai_notes[path] = value
+    return {
+        "timeline": timeline.invoice_timeline(invoice),
+        "corrected": corrected,
+        "line_notes": line_notes,
+        "removed_lines": removed,
+        "ai_notes": ai_notes,
+    }
+
+
 def invoice_detail(request, pk: int):
     """Ready and Needs review invoices open the fix screen; the rest are read-only."""
     invoice = _get_invoice(pk)
@@ -81,6 +139,8 @@ def invoice_detail(request, pk: int):
     if is_editable(invoice):
         form, formset = fix_forms(invoice=invoice)
         return _render_fix(request, invoice, form, formset)
+    if invoice.status == Status.CANNOT_REGISTER:
+        return _render_blocked(request, invoice)
     return render(
         request,
         "invoices/detail.html",
@@ -89,7 +149,7 @@ def invoice_detail(request, pk: int):
             "row": selectors.to_row(invoice),
             "data": invoice.data,
             "checks": invoice.checks.all(),
-            "history": invoice.history.order_by("id"),
+            **_story(invoice),
             "is_pdf": _is_pdf(invoice),
             "attention": _attention(selectors.status_counts()),
         },
@@ -288,8 +348,7 @@ def _render_fix(request, invoice: Invoice, form, formset, status: int = 200):
             "formset": formset,
             "partners": partners,
             "partners_unavailable": partners_unavailable,
-            "corrections": invoice.corrections.all(),
-            "history": invoice.history.order_by("id"),
+            **_story(invoice),
             "is_pdf": _is_pdf(invoice),
             "attention": _attention(selectors.status_counts()),
         },
@@ -305,9 +364,20 @@ def _not_editable(request, invoice: Invoice):
 
 
 def _go_to_next(invoice: Invoice):
-    following = selectors.next_to_review(invoice)
-    if following:
-        return redirect("invoice-detail", pk=following.pk)
+    """The next invoice needing a person. From the fix screen: the next Needs review one.
+    From a Can't register one: the next Can't register, then Needs review."""
+    came_from_blocked = invoice.history.filter(
+        from_status=Status.CANNOT_REGISTER, to_status=Status.REJECTED
+    ).exists()
+    order = (
+        [Status.CANNOT_REGISTER, Status.NEEDS_REVIEW]
+        if came_from_blocked
+        else [Status.NEEDS_REVIEW]
+    )
+    for status in order:
+        following = selectors.next_to_review(invoice, status)
+        if following:
+            return redirect("invoice-detail", pk=following.pk)
     return redirect("invoice-list")
 
 
@@ -373,3 +443,164 @@ def invoice_reject(request, pk: int):
         return redirect("invoice-detail", pk=invoice.pk)
     messages.success(request, f"{invoice.invoice_number or invoice.original_filename} rejected.")
     return _go_to_next(invoice)
+
+
+# --- Can't register (SPEC-010) ---
+
+
+def _accounting_side(reason) -> None:
+    """A duplicate registered outside this app: show the accounting system's record."""
+    if reason.kind != "duplicate" or reason.other or not reason.duplicate_accounting_id:
+        return
+    try:
+        record = next(
+            (
+                r
+                for r in get_client().list_invoices()
+                if r.accounting_id == reason.duplicate_accounting_id
+            ),
+            None,
+        )
+    except AccountingError:
+        return
+    if record:
+        reason.other = selectors.Side(
+            f"Already registered ({record.accounting_id})",
+            record.partner_code,
+            record.invoice_number,
+            record.issue_date.isoformat(),
+            record.total_amount,
+            accounting_id=record.accounting_id,
+        )
+
+
+def _render_blocked(request, invoice: Invoice):
+    reasons = selectors.blocked_reasons(invoice)
+    for reason in reasons:
+        _accounting_side(reason)
+    checks = list(invoice.checks.all())
+    return render(
+        request,
+        "invoices/blocked.html",
+        {
+            "invoice": invoice,
+            "row": selectors.to_row(invoice),
+            "data": invoice.data or {},
+            "reasons": reasons,
+            "kinds": {r.kind for r in reasons},
+            "checks": checks,
+            "passed": sum(1 for c in checks if c.passed and not c.details.get("skipped")),
+            "attempts": invoice.attempts.all(),
+            "others": selectors.other_blocked(invoice),
+            **_story(invoice),
+            "is_pdf": _is_pdf(invoice),
+            "attention": _attention(selectors.status_counts()),
+        },
+    )
+
+
+def _not_blocked(request, invoice: Invoice, exc: Exception):
+    messages.error(request, str(exc))
+    return redirect("invoice-detail", pk=invoice.pk)
+
+
+@require_POST
+def invoice_check_again(request, pk: int):
+    invoice = _get_invoice(pk)
+    try:
+        status = check_again(invoice, request.user.get_username())
+    except NotBlocked as exc:
+        return _not_blocked(request, invoice, exc)
+    except AccountingUnavailableForChecks:
+        messages.error(
+            request, "The accounting system can’t be reached, so the checks can’t run. Try again."
+        )
+        return redirect("invoice-detail", pk=invoice.pk)
+    invoice.refresh_from_db()
+    reason = selectors.to_row(invoice).reason
+    if status == Status.CANNOT_REGISTER:
+        messages.info(request, f"Checked again: still can’t register. {reason}")
+    elif status == Status.READY:
+        messages.success(request, "Checked again: all checks pass. Ready to register.")
+    else:
+        messages.info(request, f"Checked again: needs review. {reason}")
+    return redirect("invoice-detail", pk=invoice.pk)
+
+
+@require_POST
+def invoice_correct(request, pk: int):
+    invoice = _get_invoice(pk)
+    try:
+        correct(invoice, request.user.get_username())
+    except NotBlocked as exc:
+        return _not_blocked(request, invoice, exc)
+    messages.info(request, "Correct what was misread, then save. The checks decide again.")
+    return redirect("invoice-detail", pk=invoice.pk)
+
+
+@require_POST
+def invoice_discard(request, pk: int):
+    invoice = _get_invoice(pk)
+    try:
+        discard_duplicate(invoice, request.user.get_username())
+    except NotBlocked as exc:
+        return _not_blocked(request, invoice, exc)
+    messages.success(
+        request, f"{invoice.invoice_number or invoice.original_filename} discarded as a duplicate."
+    )
+    invoice.refresh_from_db()
+    return _go_to_next(invoice)
+
+
+# --- Activity log (SPEC-010b) ---
+
+LOG_PAGE_SIZE = 50
+
+
+@dataclass
+class _LogPage:
+    number: int
+    num_pages: int
+
+    @property
+    def has_previous(self) -> bool:
+        return self.number > 1
+
+    @property
+    def has_next(self) -> bool:
+        return self.number < self.num_pages
+
+    @property
+    def previous_page_number(self) -> int:
+        return self.number - 1
+
+    @property
+    def next_page_number(self) -> int:
+        return self.number + 1
+
+
+def registration_log(request):
+    """Everything that happened, newest first. The Invoices page shows where things are now."""
+    kind = request.GET.get("kind")
+    kind = kind if kind in timeline.ACTIVITY_FILTERS else None
+    query = request.GET.get("q", "").strip()
+    counts = timeline.activity_counts(query)
+    num_pages = max(1, -(-counts[kind] // LOG_PAGE_SIZE))
+    try:
+        number = min(max(1, int(request.GET.get("page", 1))), num_pages)
+    except ValueError:
+        number = 1
+    events, _total = timeline.activity(kind, query, (number - 1) * LOG_PAGE_SIZE, LOG_PAGE_SIZE)
+    tabs = [(None, "Everything")] + list(timeline.ACTIVITY_FILTERS.items())
+    return render(
+        request,
+        "invoices/log.html",
+        {
+            "events": events,
+            "page": _LogPage(number, num_pages),
+            "kind": kind,
+            "query": query,
+            "tabs": [(value, label, counts[value]) for value, label in tabs],
+            "attention": _attention(selectors.status_counts()),
+        },
+    )

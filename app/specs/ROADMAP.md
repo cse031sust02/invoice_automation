@@ -14,7 +14,7 @@ Specs are built one at a time, in this order. Each is approved before it starts 
 | 007 | Registration service and registration log | M2 Engine | Must |
 | 008 | Invoices list, upload, reading progress, confirm & register | M3 Screens | Must |
 | 009 | Fix an invoice (review, correct, approve, reject) | M3 Screens | Should |
-| 010 | Can't register details, registration log page | M3 Screens | Should |
+| 010 | Can't register details, activity log, invoice timeline | M3 Screens | Should |
 | 011 | Accuracy evaluation against hand-checked answers | M4 Proof | Should |
 | 012 | Cost estimate, limits, README, demo | M4 Proof | Must |
 

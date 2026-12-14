@@ -204,12 +204,13 @@ def test_reject_is_final(samples_read):
 
 
 @pytest.mark.parametrize("name", ["invoice_07.jpg", "invoice_10.jpg"])
-def test_cannot_register_invoices_are_not_editable(samples_read, name):
+def test_cannot_register_invoices_are_not_editable_but_can_be_rejected(samples_read, name):
     invoice = _invoice(name)
     with pytest.raises(NotEditable):
         save_corrections(invoice, _values(invoice), ACTOR)
-    with pytest.raises(NotEditable):
-        reject(invoice, ACTOR, "no")
+    reject(invoice, ACTOR, "Sent to us by mistake")  # SPEC-010
+    invoice.refresh_from_db()
+    assert invoice.status == Status.REJECTED
 
 
 def test_registered_invoices_are_not_editable(samples_read):

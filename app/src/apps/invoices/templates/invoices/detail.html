@@ -31,15 +31,15 @@
 
   <div>
     {% if data %}
-    <div class="panel"><div class="ph"><h2>What was read</h2><span class="sub">{{ invoice.original_filename }}</span></div><div class="pb">
+    <div class="panel"><div class="ph"><h2>Invoice details</h2><span class="sub">{% if corrected %}As read by AI · <span class="was-key">blue = corrected by a person</span>{% else %}As read by AI, no corrections{% endif %}</span></div><div class="pb">
       <dl class="kv">
-        <dt>Supplier</dt><dd class="jp">{{ data.supplier_name|default:"—" }}</dd>
-        <dt>Registration no.</dt><dd>{{ data.registration_no|default:"—" }}</dd>
+        <dt>Supplier</dt><dd class="jp">{{ data.supplier_name|default:"—" }}{% include "invoices/_was.html" with c=corrected|get:"supplier_name" %}</dd>
+        <dt>Registration no.</dt><dd>{{ data.registration_no|default:"—" }}{% include "invoices/_was.html" with c=corrected|get:"registration_no" %}</dd>
         {% if invoice.partner_code %}<dt>Partner</dt><dd>{{ invoice.partner_code }}</dd>{% endif %}
-        <dt>Invoice no.</dt><dd>{{ data.invoice_number|default:"—" }}</dd>
-        <dt>Issue date</dt><dd>{{ data.issue_date|default:"—" }}</dd>
-        <dt>Due date</dt><dd>{{ data.due_date|default:"—" }}</dd>
-        {% if invoice.accounting_id %}<dt>Accounting id</dt><dd>{{ invoice.accounting_id }}</dd>{% endif %}
+        <dt>Invoice no.</dt><dd>{{ data.invoice_number|default:"—" }}{% include "invoices/_was.html" with c=corrected|get:"invoice_number" %}</dd>
+        <dt>Issue date</dt><dd>{{ data.issue_date|default:"—" }}{% include "invoices/_was.html" with c=corrected|get:"issue_date" %}</dd>
+        <dt>Due date</dt><dd>{{ data.due_date|default:"—" }}{% include "invoices/_was.html" with c=corrected|get:"due_date" %}</dd>
+        {% if invoice.accounting_id %}<dt>Accounting ID</dt><dd>{{ invoice.accounting_id }}</dd>{% endif %}
       </dl>
     </div></div>
 
@@ -47,17 +47,23 @@
       <table>
         <thead><tr><th>Description</th><th class="num">Qty</th><th>Unit</th><th class="num">Unit price</th><th class="num">Amount</th><th>Tax</th></tr></thead>
         <tbody>
-        {% for line in data.lines %}
-          <tr><td class="jp">{{ line.description|default:"—" }}</td><td class="num">{{ line.quantity|default_if_none:"" }}</td>
-            <td class="jp">{{ line.unit }}</td><td class="num">{% if line.unit_price is not None %}{{ line.unit_price|yen }}{% endif %}</td>
-            <td class="num">{{ line.amount|yen }}</td><td>{{ line.tax_code|default:"—" }}</td></tr>
+        {% for line in data.lines %}{% with n=line_notes|index:forloop.counter0 %}
+          <tr class="{% if n.added %}added{% endif %}"><td class="jp">{{ line.description|default:"—" }}{% include "invoices/_was.html" with c=n.description %}{% if n.added %}<span class="was">added by {{ n.added.by }}</span>{% endif %}</td>
+            <td class="num">{{ line.quantity|default_if_none:"" }}{% include "invoices/_was.html" with c=n.quantity %}</td>
+            <td class="jp">{{ line.unit }}{% include "invoices/_was.html" with c=n.unit %}</td>
+            <td class="num">{% if line.unit_price is not None %}{{ line.unit_price|yen }}{% endif %}{% include "invoices/_was.html" with c=n.unit_price %}</td>
+            <td class="num">{{ line.amount|yen }}{% include "invoices/_was.html" with c=n.amount %}</td>
+            <td>{{ line.tax_code|tax_rate }}{% include "invoices/_was.html" with c=n.tax_code %}</td></tr>
+        {% endwith %}{% endfor %}
+        {% for removed in removed_lines %}
+          <tr class="removed-line"><td colspan="6" class="sub">Line removed by {{ removed.by }}: {{ removed.ai }}</td></tr>
         {% endfor %}
-        <tr><td colspan="4">Subtotal</td><td class="num">{{ data.subtotal|yen }}</td><td></td></tr>
+        <tr><td colspan="4">Subtotal</td><td class="num">{{ data.subtotal|yen }}{% include "invoices/_was.html" with c=corrected|get:"subtotal" %}</td><td></td></tr>
         {% for code, row in data.tax_breakdown.items %}
-          <tr><td colspan="4" class="sub">Tax {{ code }} on {{ row.taxable_amount|yen }}</td><td class="num">{{ row.tax|yen }}</td><td></td></tr>
+          <tr><td colspan="4" class="sub">{{ code|tax_rate }} tax on {{ row.taxable_amount|yen }}</td><td class="num">{{ row.tax|yen }}</td><td></td></tr>
         {% endfor %}
-        {% if data.tax_total is not None %}<tr><td colspan="4">Tax</td><td class="num">{{ data.tax_total|yen }}</td><td></td></tr>{% endif %}
-        <tr><td colspan="4"><strong>Total</strong></td><td class="num"><strong>{{ data.total|yen }}</strong></td><td></td></tr>
+        {% if data.tax_total is not None %}<tr><td colspan="4">Tax</td><td class="num">{{ data.tax_total|yen }}{% include "invoices/_was.html" with c=corrected|get:"tax_total" %}</td><td></td></tr>{% endif %}
+        <tr><td colspan="4"><strong>Total</strong></td><td class="num"><strong>{{ data.total|yen }}</strong>{% include "invoices/_was.html" with c=corrected|get:"total" %}</td><td></td></tr>
         </tbody>
       </table>
     </div>
@@ -76,11 +82,7 @@
     </div></div>
     {% endif %}
 
-    <div class="panel"><div class="ph"><h2>History</h2></div><div class="pb history">
-      {% for change in history %}
-        <div>{{ change.created_at|date:"Y-m-d H:i" }} · {{ change.get_to_status_display }} · {{ change.actor }} — {{ change.reason }}</div>
-      {% empty %}<div>Uploaded, waiting to be read.</div>{% endfor %}
-    </div></div>
+    {% include "invoices/_timeline.html" %}
   </div>
 </div>
 {% endblock %}

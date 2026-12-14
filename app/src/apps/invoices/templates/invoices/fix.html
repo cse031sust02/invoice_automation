@@ -195,19 +195,7 @@
       </form>
     </details>
 
-    {% if corrections %}
-    <section class="panel"><div class="ph"><h2>Changes made</h2></div><div class="pb history">
-      {% for c in corrections %}
-        <div>{{ c.created_at|date:"Y-m-d H:i" }} · {{ c.actor }} · <strong>{{ c.field }}</strong>: <span class="jp">{{ c.old_value|default:"(empty)" }}</span> → <span class="jp">{{ c.new_value|default:"(empty)" }}</span></div>
-      {% endfor %}
-    </div></section>
-    {% endif %}
-
-    <section class="panel"><div class="ph"><h2>History</h2></div><div class="pb history">
-      {% for change in history %}
-        <div>{{ change.created_at|date:"Y-m-d H:i" }} · {{ change.get_to_status_display }} · {{ change.actor }}: {{ change.reason }}</div>
-      {% endfor %}
-    </div></section>
+    {% include "invoices/_timeline.html" %}
   </div>
 </div>
 {{ highlight|json_script:"highlight" }}

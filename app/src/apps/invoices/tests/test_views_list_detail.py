@@ -93,7 +93,7 @@ def test_detail_shows_checks_and_history(clerk, samples_read):
     assert len(response.context["checks"]) == 8
     html = response.content.decode()
     assert "5. Total" in html and "✕" in html
-    assert "Reading the file." in html
+    assert "What happened" in html and "Read by AI" in html  # the timeline (SPEC-010)
     assert "<iframe" in html  # PDFs are shown in a frame
 
 

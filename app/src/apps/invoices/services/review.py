@@ -10,12 +10,13 @@ from typing import Any
 
 from django.db import transaction
 
-from apps.invoices.models import Correction, Invoice, Status
+from apps.invoices.models import Correction, Decision, Invoice, Status
 from apps.invoices.services.checking import check_invoice
 from apps.invoices.services.registration import RegistrationResult, register_invoices
 from apps.invoices.services.status import set_status
 
 EDITABLE = {Status.READY, Status.NEEDS_REVIEW}
+REJECTABLE = EDITABLE | {Status.CANNOT_REGISTER}
 HEADER_FIELDS = (
     "supplier_name",
     "registration_no",
@@ -109,6 +110,31 @@ def _reviews(invoice: Invoice, actor: str, handwriting_checked: bool, supplier_c
     return reviews
 
 
+def _decisions(invoice: Invoice, old: dict, new: dict, actor: str) -> list[Decision]:
+    """What changed in the answers, as dated records."""
+    made = []
+    if new.get("handwriting_checked_by") and not old.get("handwriting_checked_by"):
+        made.append(Decision.Kind.HANDWRITING_CONFIRMED)
+    if old.get("handwriting_checked_by") and not new.get("handwriting_checked_by"):
+        made.append(Decision.Kind.HANDWRITING_WITHDRAWN)
+    out = [Decision(invoice=invoice, kind=kind, actor=actor) for kind in made]
+    old_code = (old.get("supplier_chosen") or {}).get("code", "")
+    new_code = (new.get("supplier_chosen") or {}).get("code", "")
+    if new_code and new_code != old_code:
+        out.append(
+            Decision(
+                invoice=invoice, kind=Decision.Kind.SUPPLIER_CHOSEN, value=new_code, actor=actor
+            )
+        )
+    elif old_code and not new_code:
+        out.append(
+            Decision(
+                invoice=invoice, kind=Decision.Kind.SUPPLIER_CLEARED, value=old_code, actor=actor
+            )
+        )
+    return out
+
+
 def save_corrections(
     invoice: Invoice,
     values: dict[str, Any],
@@ -136,9 +162,11 @@ def save_corrections(
             Correction(invoice=invoice, field=f, old_value=o, new_value=n, actor=actor)
             for f, o, n in diff(old, new)
         )
+        reviews = _reviews(invoice, actor, handwriting_checked, supplier_code)
+        Decision.objects.bulk_create(_decisions(invoice, invoice.reviews or {}, reviews, actor))
         invoice.data = new
         invoice.invoice_number = new.get("invoice_number") or ""
-        invoice.reviews = _reviews(invoice, actor, handwriting_checked, supplier_code)
+        invoice.reviews = reviews
         invoice.save(update_fields=["data", "invoice_number", "reviews", "updated_at"])
         # Inside the transaction: if the checks can't run, nothing is saved.
         return check_invoice(invoice, actor=actor)
@@ -164,6 +192,6 @@ def reject(invoice: Invoice, actor: str, reason: str) -> None:
     reason = (reason or "").strip()
     if not reason:
         raise ValueError("Give a reason for rejecting the invoice.")
-    if not is_editable(invoice):
+    if invoice.status not in REJECTABLE:
         raise NotEditable(f"A {invoice.get_status_display()} invoice can't be rejected here.")
     set_status(invoice, Status.REJECTED, actor=actor, reason=f"Rejected by {actor}: {reason}")

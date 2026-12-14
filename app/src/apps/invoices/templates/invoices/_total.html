@@ -1,6 +1,6 @@
-<tr class="{% if field.errors %}err{% endif %}">
+{% load invoice_tags %}<tr class="{% if field.errors %}err{% endif %}">
   <th scope="row"><label for="{{ field.id_for_label }}">{{ label }}</label></th>
-  <td>{{ field }}{% for e in field.errors %}<div class="ferr">{{ e }}</div>{% endfor %}</td>
+  <td>{{ field }}{% for e in field.errors %}<div class="ferr">{{ e }}</div>{% endfor %}{% with c=ai_notes|get:field.html_name %}{% if c %}<div class="ferr note">AI read {{ c.ai }}</div>{% endif %}{% endwith %}</td>
   <td class="num calc" data-calc="{{ calc }}">—</td>
   <td class="num match" data-match="{{ calc }}"></td>
 </tr>

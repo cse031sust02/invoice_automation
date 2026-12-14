@@ -1,0 +1,133 @@
+{% extends "invoices/base.html" %}
+{% load static invoice_tags %}
+{% block title %}{{ row.invoice_number|default:invoice.original_filename }} · Can’t register{% endblock %}
+{% block main_class %}wide{% endblock %}
+{% block content %}
+<p class="sub"><a href="{% url 'invoice-list' %}">← Back to invoices</a></p>
+<div class="head">
+  <div>
+    <h1>{{ reasons.0.headline }}
+      {% include "invoices/_status.html" with status=invoice.status label=invoice.get_status_display %}</h1>
+    <p class="sub"><span class="jp">{{ data.supplier_name|default:"Unknown supplier" }}</span> · {{ row.invoice_number|default:"—" }} · {{ data.total|yen }} · {{ invoice.original_filename }}</p>
+  </div>
+</div>
+
+<div class="split fix">
+  <section class="doc" aria-label="Original invoice">
+    <div class="doc-bar">
+      <span class="sub">Uploaded file · {{ invoice.original_filename }}</span>
+      <button type="button" class="btn ghost small" data-view="{% url 'invoice-file' invoice.pk %}" data-kind="{% if is_pdf %}pdf{% else %}image{% endif %}" data-name="{{ invoice.original_filename }}">Enlarge &amp; zoom</button>
+    </div>
+    {% if is_pdf %}
+      <iframe src="{% url 'invoice-file' invoice.pk %}" title="{{ invoice.original_filename }}"></iframe>
+    {% else %}
+      <img src="{% url 'invoice-file' invoice.pk %}" alt="{{ invoice.original_filename }}" class="zoomable" data-view="{% url 'invoice-file' invoice.pk %}" data-kind="image" data-name="{{ invoice.original_filename }}" title="Click to enlarge">
+    {% endif %}
+  </section>
+
+  <div class="stack">
+    <section class="verdict blocked" aria-label="Summary">
+      <div class="vicon">✕</div>
+      <div>
+        <div class="vtitle">This invoice can’t be registered as it is</div>
+        <p>Nothing has been sent{% if attempts %} since the accounting system refused it{% endif %}. Choose what to do below.</p>
+      </div>
+    </section>
+
+    {% for reason in reasons %}
+    <section class="qcard blocked-card" id="reason-{{ reason.kind }}" aria-label="{{ reason.headline }}">
+      <div class="qhead"><span class="qtitle">{{ reason.headline }}</span></div>
+      <div class="qrow"><span class="qlabel">What’s wrong</span><span>{{ reason.message }}</span></div>
+
+      {% if reason.kind == "duplicate" %}
+      <table class="compare side-by-side">
+        <thead><tr><th></th><th>{{ reason.this.label }}</th><th>{% if reason.other %}{{ reason.other.label }}{% else %}Already have{% endif %}</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Supplier</th><td class="jp">{{ reason.this.supplier|default:"—" }}</td><td class="jp">{{ reason.other.supplier|default:"—" }}</td></tr>
+          <tr><th scope="row">Invoice number</th><td>{{ reason.this.invoice_number|default:"—" }}</td><td>{{ reason.other.invoice_number|default:"—" }}</td></tr>
+          <tr><th scope="row">Issue date</th><td>{{ reason.this.issue_date|default:"—" }}</td><td>{{ reason.other.issue_date|default:"—" }}</td></tr>
+          <tr><th scope="row">Total</th><td>{{ reason.this.total|yen }}</td><td>{{ reason.other.total|yen }}</td></tr>
+          <tr><th scope="row">File</th><td>{{ reason.this.file }}</td>
+            <td>{% if reason.other.invoice_id %}<a href="{% url 'invoice-detail' reason.other.invoice_id %}">{{ reason.other.file }}</a>{% elif reason.other %}Accounting system{% else %}—{% endif %}</td></tr>
+        </tbody>
+      </table>
+      <div class="qrow"><span class="qlabel">What to do</span><span>If it is the same invoice, discard it. If the AI misread the number or the supplier, correct the values: the checks will decide again.</span></div>
+      <div class="qaction row">
+        <form method="post" action="{% url 'invoice-discard' invoice.pk %}">{% csrf_token %}
+          <button type="submit" class="btn">Discard duplicate</button></form>
+        <form method="post" action="{% url 'invoice-correct' invoice.pk %}">{% csrf_token %}
+          <button type="submit" class="btn ghost">It’s a different invoice</button></form>
+      </div>
+      {% endif %}
+
+      {% if reason.kind == "supplier" %}
+      <div class="qrow"><span class="qlabel">What to do</span><span>Once the supplier is added to the accounting system, check again. If the AI misread the supplier’s name or registration number, correct the values instead.</span></div>
+      <div class="qaction row">
+        <form method="post" action="{% url 'invoice-check-again' invoice.pk %}">{% csrf_token %}
+          <button type="submit" class="btn">Check again</button></form>
+        <form method="post" action="{% url 'invoice-correct' invoice.pk %}">{% csrf_token %}
+          <button type="submit" class="btn ghost">Correct the values</button></form>
+      </div>
+      {% endif %}
+
+      {% if reason.kind == "refused" %}
+      <div class="qrow"><span class="qlabel">Error</span><span><code>{{ reason.error_code|default:"—" }}</code> {{ reason.error_message }}</span></div>
+      {% if reason.sent %}
+      <details class="sent"><summary class="sub">Values sent</summary><pre>{{ reason.sent|json_pretty }}</pre></details>
+      {% endif %}
+      <div class="qrow"><span class="qlabel">What to do</span><span>Correct the values the accounting system objected to, or check again if something has changed there.</span></div>
+      <div class="qaction row">
+        <form method="post" action="{% url 'invoice-check-again' invoice.pk %}">{% csrf_token %}
+          <button type="submit" class="btn">Check again</button></form>
+        <form method="post" action="{% url 'invoice-correct' invoice.pk %}">{% csrf_token %}
+          <button type="submit" class="btn ghost">Correct the values</button></form>
+      </div>
+      {% endif %}
+
+      {% if reason.kind == "other" %}
+      <div class="qaction row">
+        <form method="post" action="{% url 'invoice-check-again' invoice.pk %}">{% csrf_token %}
+          <button type="submit" class="btn">Check again</button></form>
+        <form method="post" action="{% url 'invoice-correct' invoice.pk %}">{% csrf_token %}
+          <button type="submit" class="btn ghost">Correct the values</button></form>
+      </div>
+      {% endif %}
+    </section>
+    {% endfor %}
+
+    <details class="panel reject">
+      <summary class="ph"><h2>Reject this invoice</h2><span class="sub">It will not be registered. This is final.</span></summary>
+      <form method="post" action="{% url 'invoice-reject' invoice.pk %}" class="pb">{% csrf_token %}
+        <label for="reject-reason">Reason</label>
+        <textarea id="reject-reason" name="reason" rows="2" required placeholder="e.g. Sent to us by mistake."></textarea>
+        <button type="submit" class="btn danger">Reject invoice</button>
+      </form>
+    </details>
+
+    {% if others %}
+    <section class="panel" aria-label="Also can't register"><div class="ph"><h2>Also can’t register</h2><span class="sub">{{ others|length }} more</span></div><div class="pb">
+      <ul class="others">
+      {% for o in others %}
+        <li><a href="{% url 'invoice-detail' o.invoice.pk %}">{{ o.invoice_number|default:o.invoice.original_filename }}</a>
+          <span class="jp">{{ o.supplier }}</span> · {{ o.amount|yen }} · {{ o.invoice.original_filename }}<br><span class="sub">{{ o.reason }}</span></li>
+      {% endfor %}
+      </ul>
+    </div></section>
+    {% endif %}
+
+    <section class="panel" aria-label="Automatic checks"><div class="ph"><h2>Automatic checks</h2>
+      <span class="score{% if passed == checks|length %} all{% endif %}">{{ passed }} of {{ checks|length }} passed</span></div><div class="pb">
+      <ul class="checks">
+      {% for check in checks %}
+        <li class="{% if check.details.skipped %}skip{% elif check.passed %}pass{% else %}fail{% endif %}">
+          <span class="mark">{% if check.details.skipped %}–{% elif check.passed %}✓{% else %}✕{% endif %}</span>
+          <span><strong>{{ check.number }}. {{ check.name }}</strong> · {{ check.message }}</span>
+        </li>
+      {% endfor %}
+      </ul>
+    </div></section>
+
+    {% include "invoices/_timeline.html" %}
+  </div>
+</div>
+{% endblock %}

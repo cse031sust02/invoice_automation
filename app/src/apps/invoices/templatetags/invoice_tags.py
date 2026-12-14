@@ -52,3 +52,27 @@ def signed_yen(value) -> str:
         return "—"
     value = int(value)
     return f"{'+' if value > 0 else '−' if value < 0 else ''}¥{abs(value):,}"
+
+
+@register.filter
+def json_pretty(value) -> str:
+    return json.dumps(value, ensure_ascii=False, indent=2)
+
+
+@register.filter
+def get(mapping, key):
+    """{{ dict|get:key }}: a lookup with a variable key."""
+    return (mapping or {}).get(key)
+
+
+@register.filter
+def index(sequence, i):
+    try:
+        return sequence[i]
+    except (IndexError, TypeError):
+        return None
+
+
+@register.filter
+def tax_rate(code) -> str:
+    return {"T10": "10%", "T08": "8%"}.get(code, code or "—")

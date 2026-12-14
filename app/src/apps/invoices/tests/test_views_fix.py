@@ -73,10 +73,10 @@ def test_09_offers_the_calculated_total(clerk, samples_read):
 
 
 @pytest.mark.parametrize("name", ["invoice_07.jpg", "invoice_10.jpg"])
-def test_other_statuses_stay_read_only_and_refuse_posts(clerk, samples_read, name):
+def test_other_statuses_refuse_fix_posts(clerk, samples_read, name):
     invoice = _invoice(name)
     response = clerk.get(_url(invoice))
-    assert "invoices/detail.html" in [t.name for t in response.templates]
+    assert "invoices/blocked.html" in [t.name for t in response.templates]  # SPEC-010
 
     before = invoice.data
     response = clerk.post(_url(invoice), _post_data(invoice, total=1))
@@ -85,10 +85,6 @@ def test_other_statuses_stay_read_only_and_refuse_posts(clerk, samples_read, nam
     assert invoice.data == before
     assert invoice.status == Status.CANNOT_REGISTER
     assert not Correction.objects.exists()
-
-    response = clerk.post(reverse("invoice-reject", args=[invoice.pk]), {"reason": "x"})
-    invoice.refresh_from_db()
-    assert invoice.status == Status.CANNOT_REGISTER
 
 
 def test_login_required(client, samples_read):

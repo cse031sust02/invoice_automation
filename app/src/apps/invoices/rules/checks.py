@@ -38,6 +38,8 @@ class KnownInvoice:
     partner_code: str
     invoice_number: str
     where: str  # for the message, e.g. "the accounting system (ACC-0001)"
+    invoice_id: int | None = None  # our earlier upload, if it is one
+    accounting_id: str = ""  # its record in the accounting system, if registered
 
 
 @dataclass(frozen=True)
@@ -321,6 +323,8 @@ def check_duplicate(
             CANNOT_REGISTER,
             f"Invoice {invoice.invoice_number} from this supplier is already in {same.where}.",
             duplicate_of=same.where,
+            duplicate_invoice_id=same.invoice_id,
+            duplicate_accounting_id=same.accounting_id,
         )
     return _pass(8, name, "Not registered before.")
 

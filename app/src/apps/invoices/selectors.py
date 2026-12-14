@@ -216,7 +216,11 @@ FIX_HOW = {
     "Otherwise correct the misread amounts, or reject the invoice.",
     6: "Look at the note on the original. Correct the field it changes, then tick the box.",
     7: "Pick the partner this invoice really comes from.",
-    8: "If it really is the same invoice, reject it.",
+    8: "If the AI misread the invoice number or the supplier, correct it. "
+    "If it really is the same invoice, reject it.",
+    9: "Correct the values the accounting system objected to, then save and approve again.",
+    10: "If the AI misread the supplier’s name or registration number, correct it. "
+    "Otherwise the supplier has to be added to the accounting system first.",
 }
 CARD_TITLES = {
     1: "Some details are missing or unreadable",
@@ -227,6 +231,8 @@ CARD_TITLES = {
     6: "Please confirm the handwritten change",
     7: "Choose the supplier",
     8: "This may be a duplicate",
+    9: "The accounting system refused it",
+    10: "Supplier not found",
 }
 MISSING_FIELDS = {
     "supplier": "supplier_name",
@@ -391,10 +397,33 @@ def fix_cards(invoice: Invoice) -> list[FixCard]:
                     fill_label=f"Use calculated total {_yen(d['calculated'])}",
                 )
             )
+        elif check.number == 7:  # not in the partner list
+            cards.append(
+                FixCard(
+                    7,
+                    CARD_TITLES[10],
+                    check.message,
+                    fields=["supplier_name", "registration_no"],
+                    how=FIX_HOW[10],
+                )
+            )
+        elif check.number == 8:
+            cards.append(
+                FixCard(
+                    8,
+                    CARD_TITLES[8],
+                    check.message,
+                    fields=["invoice_number", "supplier_name", "registration_no"],
+                )
+            )
         else:
             cards.append(FixCard(check.number, CARD_TITLES.get(check.number, ""), check.message))
+    refusal = last_refusal(invoice)
+    if refusal and invoice.status == Status.NEEDS_REVIEW and not cards:
+        detail = f"{refusal.error_code}: {refusal.error_message}".strip(": ")
+        cards.append(FixCard(9, CARD_TITLES[9], detail))
     for card in cards:
-        card.how = FIX_HOW.get(card.number, "")
+        card.how = card.how or FIX_HOW.get(card.number, "")
     return cards
 
 
@@ -409,7 +438,133 @@ def _yen(amount: int) -> str:
     return f"¥{amount:,}"
 
 
-def next_to_review(after: Invoice) -> Invoice | None:
+def next_to_review(after: Invoice, status: str = Status.NEEDS_REVIEW) -> Invoice | None:
     """The next invoice that needs a person, oldest first; wraps around to earlier ones."""
-    waiting = Invoice.objects.filter(status=Status.NEEDS_REVIEW).exclude(pk=after.pk)
+    waiting = Invoice.objects.filter(status=status).exclude(pk=after.pk)
     return waiting.filter(pk__gt=after.pk).order_by("id").first() or waiting.order_by("id").first()
+
+
+# --- Can't register screen (SPEC-010) ---
+
+
+@dataclass
+class Side:
+    """One side of a duplicate comparison."""
+
+    label: str
+    supplier: str
+    invoice_number: str
+    issue_date: str
+    total: int | None
+    file: str = ""
+    invoice_id: int | None = None
+    accounting_id: str = ""
+
+
+def _side(label: str, invoice: Invoice) -> Side:
+    data = invoice.data or {}
+    return Side(
+        label,
+        data.get("supplier_name") or "",
+        data.get("invoice_number") or "",
+        data.get("issue_date") or "",
+        data.get("total"),
+        invoice.original_filename,
+        invoice.pk,
+        invoice.accounting_id,
+    )
+
+
+@dataclass
+class BlockedReason:
+    kind: str  # duplicate | supplier | refused | other
+    headline: str
+    message: str
+    this: Side | None = None
+    other: Side | None = None
+    duplicate_accounting_id: str = ""
+    error_code: str = ""
+    error_message: str = ""
+    sent: dict | None = None
+
+
+def last_refusal(invoice: Invoice):
+    """The accounting system's latest refusal, if the latest send was refused."""
+    attempt = invoice.attempts.order_by("-started_at", "-id").first()
+    if attempt and attempt.result == attempt.Result.REJECTED:
+        return attempt
+    return None
+
+
+def blocked_reasons(invoice: Invoice) -> list[BlockedReason]:
+    """Why this invoice can't be registered, one entry per reason, in plain words."""
+    data = invoice.data or {}
+    number = data.get("invoice_number") or invoice.original_filename
+    reasons = []
+    checks = {c.number: c for c in invoice.checks.all()}
+
+    duplicate = checks.get(8)
+    if duplicate and not duplicate.passed:
+        d = duplicate.details or {}
+        other = None
+        earlier = d.get("duplicate_invoice_id")
+        accounting_id = d.get("duplicate_accounting_id") or ""
+        match = Invoice.objects.filter(pk=earlier).first() if earlier else None
+        if match is None and accounting_id:
+            match = Invoice.objects.filter(accounting_id=accounting_id).first()
+        if match is not None:
+            label = (
+                f"Already registered ({match.accounting_id})"
+                if match.accounting_id
+                else "Uploaded earlier"
+            )
+            other = _side(label, match)
+        reasons.append(
+            BlockedReason(
+                "duplicate",
+                "This invoice is already registered"
+                if accounting_id
+                else "This invoice was already uploaded",
+                f"{invoice.original_filename} is a second copy of {number}. "
+                "Registering it again would pay the supplier twice.",
+                this=_side("This upload", invoice),
+                other=other,
+                duplicate_accounting_id=accounting_id,
+            )
+        )
+
+    supplier = checks.get(7)
+    if supplier and not supplier.passed and supplier.outcome == Outcome.CANNOT_REGISTER:
+        name = data.get("supplier_name") or "This supplier"
+        reg = data.get("registration_no")
+        reasons.append(
+            BlockedReason(
+                "supplier",
+                "Supplier not found",
+                f"{name}{f' (registration number {reg})' if reg else ''} is not a supplier "
+                "in the accounting system yet. Ask the person who manages suppliers to add "
+                "it, then check again.",
+            )
+        )
+
+    refusal = last_refusal(invoice)
+    if refusal and not reasons:
+        reasons.append(
+            BlockedReason(
+                "refused",
+                "The accounting system refused it",
+                f"{number} passed every check here, but the accounting system refused it.",
+                error_code=refusal.error_code,
+                error_message=refusal.error_message,
+                sent=refusal.payload,
+            )
+        )
+
+    if not reasons:
+        reasons.append(BlockedReason("other", "Can’t register", _latest_reason(invoice)))
+    return reasons
+
+
+def other_blocked(invoice: Invoice) -> list[InvoiceRow]:
+    others = Invoice.objects.filter(status=Status.CANNOT_REGISTER).exclude(pk=invoice.pk)
+    return [to_row(o) for o in others.order_by("id")[:10]]

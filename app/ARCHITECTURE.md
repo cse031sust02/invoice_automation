@@ -32,7 +32,7 @@ Human ─── upload files ──> web ── save, status UPLOADED
                                         │
 Human <─── progress, then confirm dialog
 Human ─── "Register N" ──> web ── POST /invoices ──────────────────────> accounting-api
-                                 └─ store ACC id or error in the registration log
+                                 └─ store ACC id or error in the invoice's history
 Human ─── fix screen ──> correct → checks rerun → approve → POST /invoices
 ```
 
@@ -104,7 +104,7 @@ UPLOADED → READING → READY ─────(confirm)──→ REGISTERING →
 | REGISTERED | Accepted by the accounting system. Has an `ACC-…` id. |
 | REJECTED | A human decided not to register it. |
 
-Every change of status is recorded with time, who (system or human) and why. That record, together with every send and lookup (`RegistrationAttempt`), is the registration log.
+Every change of status is recorded with time, who (system or human) and why. Together with every correction (`Correction`), every answer a person gave instead of a check (`Decision`) and every send and lookup (`RegistrationAttempt`), it forms each invoice's timeline ("What happened") and the **Activity log** across all invoices. The **Invoices** page shows where each invoice is now; the Activity log shows everything that happened and who did it. The AI's original answer stays untouched in `Extraction`, so a corrected value can always be shown next to what the AI read.
 
 **Never sent twice.** An invoice is claimed with one conditional update (READY → REGISTERING), so a double click or a second process sends nothing. After a timeout the app looks for the invoice in the accounting system before sending again, and the worker resolves stuck registrations at start-up by lookup only.
 
@@ -131,9 +131,9 @@ A rate limit or quota error from the LLM (HTTP 429) is temporary, not a bad file
 src/
 ├── config/                       # settings, urls, api_v1
 ├── apps/invoices/
-│   ├── models.py                 # Batch, Invoice, Extraction, CheckResult, StatusChange, RegistrationAttempt
-│   ├── selectors.py
-│   ├── services/                 # intake, reading, checking, registration
+│   ├── models.py                 # Batch, Invoice, Extraction, CheckResult, StatusChange, RegistrationAttempt, Correction, Decision
+│   ├── selectors.py, timeline.py     # queries; the story of each invoice
+│   ├── services/                 # intake, reading, checking, registration, review, blocked
 │   ├── rules/                    # normalize, checks, partners, payload
 │   ├── views.py, forms.py, serializers.py, urls.py
 │   ├── templates/invoices/

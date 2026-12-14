@@ -274,3 +274,63 @@ details.passed summary { cursor: pointer; }
 table.totals td.match { width: 16%; font-weight: 700; font-size: 13px; }
 table.totals td.match.ok { color: var(--ok); }
 table.totals td.match.off { color: var(--blk); }
+
+/* Can't register screen */
+.verdict.blocked { background: var(--blk-bg); border-color: #F2B8B1; color: var(--blk); }
+.verdict.blocked .vicon { background: var(--blk); }
+.qcard.blocked-card { background: var(--card); border-color: var(--line); }
+.qcard .qaction.row { flex-direction: row; flex-wrap: wrap; }
+.qcard .qaction.row form { margin: 0; }
+table.side-by-side td { font-size: 14px; }
+table.side-by-side th:not([scope=row]) { text-transform: none; letter-spacing: 0; font-size: 13px; color: var(--text); }
+details.sent pre { background: var(--bg); padding: 10px; border-radius: 8px; font-size: 12px; overflow: auto; max-height: 260px; }
+ul.others { list-style: none; margin: 0; padding: 0; font-size: 14px; }
+ul.others li { padding: 8px 0; border-bottom: 1px solid var(--line); }
+ul.others li:last-child { border-bottom: 0; }
+
+/* Registration log */
+table.log td { vertical-align: top; }
+.pager { display: flex; gap: 12px; align-items: center; justify-content: center; margin-top: 16px; }
+table.attempts th, table.attempts td { padding: 8px 10px; font-size: 13px; }
+
+/* Timeline: what happened to an invoice */
+ol.timeline { list-style: none; margin: 0; padding: 0; position: relative; }
+ol.timeline::before { content: ""; position: absolute; left: 7px; top: 8px; bottom: 8px; width: 2px; background: var(--line); }
+.ev { position: relative; display: grid; grid-template-columns: 1fr auto; gap: 12px; padding: 8px 0 12px 28px; }
+.ev .dot { position: absolute; left: 0; top: 11px; width: 16px; height: 16px; border-radius: 50%;
+  background: var(--card); border: 3px solid #B6BCC6; }
+.ev.registered .dot { border-color: var(--ok); background: var(--ok); }
+.ev.problem .dot { border-color: #D9822B; }
+.ev.person .dot { border-color: var(--blue); background: var(--blue); }
+.ev.rejected .dot { border-color: var(--muted); background: var(--muted); }
+.ev-title { font-weight: 600; font-size: 14px; }
+.ev.registered .ev-title { color: var(--ok); }
+.ev.problem .ev-title { color: #9A5200; }
+.ev.person .ev-title { color: var(--blue); }
+.ev-detail { font-size: 13px; color: var(--muted); margin-top: 2px; }
+.ev-meta { text-align: right; font-size: 12px; color: var(--muted); white-space: nowrap; }
+.ev-meta .who { display: block; font-weight: 600; }
+.ev-meta .who.person { color: var(--blue); }
+/* Corrected values on the invoice page */
+.was { display: block; font-size: 12px; color: var(--blue); }
+.was s { color: var(--muted); }
+tr.added td:first-child { box-shadow: inset 3px 0 0 var(--blue); }
+.ferr.note { color: var(--blue); }
+.was-key { color: var(--blue); }
+tr.removed-line td { text-decoration: none; font-style: italic; }
+.logsearch { display: flex; gap: 10px; align-items: center; margin-bottom: 12px; }
+.logsearch input { flex: 1; height: 42px; padding: 0 12px; border: 1px solid var(--line); border-radius: 8px; font: inherit; }
+.ev-row .mark-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: #B6BCC6; margin-right: 8px; vertical-align: 1px; }
+.ev-row.registered .mark-dot { background: var(--ok); } .ev-row.registered .ev-title { color: var(--ok); }
+.ev-row.problem .mark-dot { background: #D9822B; } .ev-row.problem .ev-title { color: #9A5200; }
+.ev-row.person .mark-dot { background: var(--blue); } .ev-row.person .ev-title { color: var(--blue); }
+.ev-row.rejected .mark-dot { background: var(--muted); }
+.ev-row .ev-detail { margin-left: 17px; }
+.who-person { color: var(--blue); }
+.was { white-space: normal; font-weight: 400; }
+td.num .was { text-align: right; }
+.panel { overflow-x: auto; }
+table.log td:first-child { width: 150px; white-space: nowrap; }
+table.log td:nth-child(2) { width: 210px; }
+table.log td:nth-child(2) .sub { white-space: nowrap; }
+table.log td:last-child { width: 110px; }

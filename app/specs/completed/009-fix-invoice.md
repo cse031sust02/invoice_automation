@@ -1,7 +1,7 @@
 # SPEC-009 — Fix an Invoice: Review, Correct, Approve, Reject
 
 ## Status
-Active
+Completed
 
 ## Goal
 A clerk resolves a Needs review invoice in one screen: see the problem in one sentence, compare with the original, correct values, and approve or reject it, with every change on record.
@@ -65,18 +65,23 @@ Following the prototype:
 `GET /invoices/<id>/`, `POST /invoices/<id>/` (`action` = `save` | `approve`), `POST /invoices/<id>/reject/`.
 
 ## Acceptance Criteria
-- [ ] Saving writes one `Correction` per changed field with old and new value and the clerk's name; unchanged fields write nothing; `Extraction` is unchanged.
-- [ ] Invalid input (bad date, decimal amount, missing amount, unknown tax code, no lines) is refused with field messages and changes nothing.
-- [ ] After saving, all 8 checks run again and the status follows them.
-- [ ] Invoice 08: set due date 2026-03-15 and tick the handwriting check → Ready; **Approve & register** registers it with due date 2026-03-15.
-- [ ] Invoice 08 without the tick stays Needs review and nothing is sent.
-- [ ] Invoice 09: **Use calculated value** for the total (¥147,496) → Ready → registered for ¥147,496; the correction is on record.
-- [ ] Invoice 09 cannot be approved with the printed total ¥147,497: still Needs review, nothing sent.
-- [ ] Supplier conflict resolved by choosing a partner → check 7 passes, naming the clerk.
-- [ ] Reject requires a reason, sets REJECTED with actor and reason, and is final.
-- [ ] Changing the invoice number to one already registered makes it Can't register (check 8), not Ready.
-- [ ] Registered, Rejected, Can't register and Read failed invoices show the read-only page; POSTs to them are refused.
-- [ ] After approve/reject the clerk lands on the next Needs review invoice.
+- [x] Saving writes one `Correction` per changed field with old and new value and the clerk's name; unchanged fields write nothing; `Extraction` is unchanged.
+- [x] Invalid input (bad date, decimal amount, missing amount, unknown tax code, no lines) is refused with field messages and changes nothing.
+- [x] After saving, all 8 checks run again and the status follows them.
+- [x] Invoice 08: set due date 2026-03-15 and tick the handwriting check → Ready; **Approve & register** registers it with due date 2026-03-15.
+- [x] Invoice 08 without the tick stays Needs review and nothing is sent.
+- [x] Invoice 09: **Use calculated value** for the total (¥147,496) → Ready → registered for ¥147,496; the correction is on record.
+- [x] Invoice 09 cannot be approved with the printed total ¥147,497: still Needs review, nothing sent.
+- [x] Supplier conflict resolved by choosing a partner → check 7 passes, naming the clerk.
+- [x] Reject requires a reason, sets REJECTED with actor and reason, and is final.
+- [x] Changing the invoice number to one already registered makes it Can't register (check 8), not Ready.
+- [x] Registered, Rejected, Can't register and Read failed invoices show the read-only page; POSTs to them are refused.
+- [x] After approve/reject the clerk lands on the next Needs review invoice.
+- [x] If the accounting system can't be reached while saving, nothing is saved (the checks must run).
+- [x] The screen says what is wrong, what passed and what is left: a summary with the number of things to fix, one card per problem (what's wrong, printed vs calculated with the difference, how to fix, a live To fix / Looks fixed / Answered badge), failed checks first and passed ones folded, ✓ or "off by ¥N" per total.
+
+By hand:
+- [x] Browser walk-through (headless Chrome): 08 date + tick → registered with due date 2026-03-15, lands on 09; 09 **Use calculated total** → registered for ¥147,496; adding and removing a line updates the calculated totals; no JavaScript errors.
 
 ## Security
 - Login and CSRF as everywhere. Only editable statuses accept POSTs.

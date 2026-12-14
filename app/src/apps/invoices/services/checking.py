@@ -32,7 +32,12 @@ def load_reference_data(
         raise AccountingUnavailableForChecks(str(exc)) from exc
     records = [PartnerRecord(p.code, p.name, p.aliases, p.registration_no) for p in partners]
     known = [
-        KnownInvoice(r.partner_code, r.invoice_number, f"the accounting system ({r.accounting_id})")
+        KnownInvoice(
+            r.partner_code,
+            r.invoice_number,
+            f"the accounting system ({r.accounting_id})",
+            accounting_id=r.accounting_id,
+        )
         for r in registered
     ]
     return records, known
@@ -53,6 +58,8 @@ def known_with_us(invoice: Invoice) -> list[KnownInvoice]:
             f"{o.original_filename} (registered as {o.accounting_id})"
             if o.status == Status.REGISTERED
             else f"{o.original_filename}, uploaded earlier",
+            invoice_id=o.pk,
+            accounting_id=o.accounting_id,
         )
         for o in others
     ]

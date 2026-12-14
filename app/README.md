@@ -38,6 +38,8 @@ Check the accounting API is up and behaving (safe to rerun, it resets its data):
 | `DJANGO_DEBUG` | `1` for development. With `0`, `DJANGO_SECRET_KEY` is required |
 | `DJANGO_SECRET_KEY` | Django signing key |
 | `DJANGO_ALLOWED_HOSTS` | Comma-separated host names |
+| `APP_USERNAME`, `APP_PASSWORD` | The login, created or updated at start-up |
+| `LOGIN_PREFILL` | `1` (default): fill the login form with that account while `DJANGO_DEBUG=1`. Never when debug is off |
 | `DATA_DIR` | Where the SQLite database and uploads live (`./data` locally, a volume in Docker) |
 | `LLM_PROVIDER` | `gemini` or `replay` (saved answers, no key needed) |
 | `LLM_MODEL` | Model name for the provider |

@@ -1,0 +1,18 @@
+{# What happened to this invoice, oldest first. `timeline`: list of timeline.Event #}
+<section class="panel" aria-label="What happened"><div class="ph"><h2>What happened</h2><span class="sub">Every step, who did it and when</span></div><div class="pb">
+  <ol class="timeline">
+  {% for e in timeline %}
+    <li class="ev {{ e.kind }}{% if e.actor != 'system' %} human{% endif %}">
+      <span class="dot" aria-hidden="true"></span>
+      <div class="ev-main">
+        <div class="ev-title">{{ e.title }}</div>
+        {% if e.detail %}<div class="ev-detail">{{ e.detail }}</div>{% endif %}
+      </div>
+      <div class="ev-meta">
+        <span class="who{% if e.actor != 'system' %} person{% endif %}">{% if e.actor == 'system' %}System{% else %}{{ e.actor }}{% endif %}</span>
+        <time datetime="{{ e.time|date:'c' }}">{{ e.time|date:"Y-m-d H:i:s" }}</time>
+      </div>
+    </li>
+  {% endfor %}
+  </ol>
+</div></section>
