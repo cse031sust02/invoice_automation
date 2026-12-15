@@ -1,7 +1,7 @@
 # Submission
 
 - **Name:** Talha Ibne Imam
-- **Submission date (YYYY-MM-DD):** 2026-12-14
+- **Submission date (YYYY-MM-DD):** 2026-12-15
 - **Hours actually spent:** Approximately 8–9 hours
 - **Repository / how to run it:** [https://github.com/cse031sust02/invoice_automation.git](https://github.com/cse031sust02/invoice_automation.git)
 
@@ -10,16 +10,19 @@ To run the application:
 ```bash
 cd app
 cp .env.example .env
+# Optional, for live reading with Gemini: edit .env now (see below)
 docker compose up --build
 ```
 
 **Demo and setup**
 
-Gemini is selected by default for quick testing with a live AI model. Ollama is also available as a local model option, and saved AI responses can be used to replay the 12 sample invoices without making live AI requests.
+By default, the application replays saved AI responses for the 12 sample invoices, so it runs without an API key or live AI requests.
 
-For security reasons, I have not included the Gemini API key in the Git repository. I will share the key separately by email. The application can also be configured to use Ollama or saved responses instead.
+To read invoices with Gemini, edit `.env` after copying it and before running `docker compose up --build`: set `LLM_PROVIDER=gemini` and set `GEMINI_API_KEY` to the key sent by email (or your own). Ollama is also available as a local model option.
 
-A short walkthrough and screenshots are available in `app/docs/demo.md`.
+For security reasons, I have not included the Gemini API key in the Git repository. I will share the key separately by email.
+
+A short walkthrough and screenshots are available in the repository at [`app/docs/demo.md`](https://github.com/cse031sust02/invoice_automation/blob/main/app/docs/demo.md).
 
 ## 1. Understanding the request
 
