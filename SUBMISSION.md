@@ -200,7 +200,7 @@ The main conversions and checks include:
 - Check for duplicates using supplier and invoice number.
 - Check line totals, tax calculations and the final amount before registration.
 
-The API does not provide an idempotency key. If a request times out, the application should check the accounting system before retrying, rather than risk registering the same invoice twice.
+The API does not provide an idempotency key. If a request times out, the application checks the accounting system before retrying, rather than risk registering the same invoice twice.
 
 The mock API also stores records in memory. For that reason, I added application-side records and a reconciliation command to compare the application's records with the accounting system.
 
@@ -210,7 +210,7 @@ The mock API also stores records in memory. For that reason, I added application
 | 06 | Registered | Matched the supplier using its alias, ヤマダ製作所. |
 | 07 | Not registered | Detected as a duplicate of invoice 01. The application shows the existing invoice so the user can compare them. |
 | 08 | Registered after review | Handwritten changes were flagged. The user could review the original and correct the due date to 15 March. |
-| 09 | Registered after review | The invoice total differed from the line-item calculation by ¥1. The user could accept the invoice amount or reject it for clarification. |
+| 09 | Registered after review | The invoice total differed from the line-item calculation by ¥1. The user can use the calculated total or reject the invoice. |
 | 10 | Not registered | Supplier was not found in the accounting system. The application explains that the supplier must be added or matched first. |
 | 11 | Registered | Converted the Japanese Reiwa date into the required date format. |
 | 12 | Registered | Converted the △30,000 discount into a negative line amount. |
