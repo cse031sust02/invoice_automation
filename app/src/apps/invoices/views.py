@@ -365,21 +365,13 @@ def _not_editable(request, invoice: Invoice):
     return redirect("invoice-detail", pk=invoice.pk)
 
 
-def _go_to_next(invoice: Invoice):
-    """The next invoice needing a person. From the fix screen: the next Needs review one.
-    From a Can't register one: the next Can't register, then Needs review."""
-    came_from_blocked = invoice.history.filter(
-        from_status=Status.CANNOT_REGISTER, to_status=Status.REJECTED
-    ).exists()
-    order = (
-        [Status.CANNOT_REGISTER, Status.NEEDS_REVIEW]
-        if came_from_blocked
-        else [Status.NEEDS_REVIEW]
-    )
-    for status in order:
-        following = selectors.next_to_review(invoice, status)
-        if following:
-            return redirect("invoice-detail", pk=following.pk)
+def _back_to_list(request, done: str):
+    """After a final action: show the list, saying what happened and what is left."""
+    left = selectors.status_counts()[Status.NEEDS_REVIEW]
+    if left:
+        noun = "invoices still need" if left > 1 else "invoice still needs"
+        done += f" {left} {noun} review."
+    messages.success(request, done)
     return redirect("invoice-list")
 
 
@@ -420,8 +412,10 @@ def _fix_post(request, invoice: Invoice):
     number = invoice.invoice_number or invoice.original_filename
     reason = selectors.to_row(invoice).reason
     if result and result.accounting_id:
-        messages.success(request, f"{number} registered as {result.accounting_id}.")
-        return _go_to_next(invoice)
+        return _back_to_list(
+            request,
+            f"{number} approved and registered in the accounting system as {result.accounting_id}.",
+        )
     if result:
         messages.error(request, f"{number} was not registered: {result.reason}")
     elif request.POST.get("action") == "approve":
@@ -443,8 +437,8 @@ def invoice_reject(request, pk: int):
     except ValueError as exc:
         messages.error(request, str(exc))
         return redirect("invoice-detail", pk=invoice.pk)
-    messages.success(request, f"{invoice.invoice_number or invoice.original_filename} rejected.")
-    return _go_to_next(invoice)
+    number = invoice.invoice_number or invoice.original_filename
+    return _back_to_list(request, f"{number} rejected. It was not sent to the accounting system.")
 
 
 # --- Can't register (SPEC-010) ---
@@ -547,11 +541,8 @@ def invoice_discard(request, pk: int):
         discard_duplicate(invoice, request.user.get_username())
     except NotBlocked as exc:
         return _not_blocked(request, invoice, exc)
-    messages.success(
-        request, f"{invoice.invoice_number or invoice.original_filename} discarded as a duplicate."
-    )
-    invoice.refresh_from_db()
-    return _go_to_next(invoice)
+    number = invoice.invoice_number or invoice.original_filename
+    return _back_to_list(request, f"{number} discarded as a duplicate.")
 
 
 # --- Activity log (SPEC-010b) ---

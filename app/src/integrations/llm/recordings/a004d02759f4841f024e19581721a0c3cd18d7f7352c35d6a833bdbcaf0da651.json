@@ -2,11 +2,11 @@
   "filename": "invoice_08.jpg",
   "sha256": "a004d02759f4841f024e19581721a0c3cd18d7f7352c35d6a833bdbcaf0da651",
   "provider": "gemini",
-  "model": "gemini-3.6-flash",
-  "recorded_at": "2026-12-13T08:56:32+00:00",
+  "model": "gemini-3.8-flash",
+  "recorded_at": "2026-12-15T04:20:58+00:00",
   "input_tokens": 1581,
-  "output_tokens": 1509,
-  "duration_ms": 22479,
+  "output_tokens": 1450,
+  "duration_ms": 12525,
   "response": {
     "supplier_name": "東京フーズ株式会社",
     "supplier_registration_no": "T3030003000303",
@@ -50,12 +50,12 @@
       {
         "text": "至急",
         "near_field": "other",
-        "description": "Handwritten text '至急' next to the addressee name"
+        "description": "Handwritten text next to addressee name"
       },
       {
-        "text": "3456 5 に変更",
+        "text": "5 に変更",
         "near_field": "other",
-        "description": "Handwritten correction in red ink modifying the bank account number"
+        "description": "Handwritten correction and strikethrough on bank account number"
       }
     ]
   }

@@ -13,7 +13,7 @@ docker compose up --build
 
 Open http://localhost:8000.
 
-The default `LLM_PROVIDER=replay` replays the AI's saved answers for the 12 samples, so no API key is needed and every run gives the same result. With `LLM_PROVIDER=gemini` and a key, the same steps read the files for real; expect about 30 seconds per invoice.
+The default `LLM_PROVIDER=replay` replays the AI's saved answers for the 12 samples, so no API key is needed and every run gives the same result. With `LLM_PROVIDER=gemini` and a key, the same steps read the files for real; expect about 10 seconds per invoice.
 
 The accounting system keeps its data in memory. Start the demo from an empty database (`docker compose down -v`) so both sides begin empty.
 
@@ -61,7 +61,7 @@ Nothing has been sent yet. Press **Register 8 invoices · ¥3,519,715**.
 
 ### 5. Fix invoice 08: handwriting (30 s)
 
-**Fix the 2 invoices.** The fix screen shows the original on the left. On the right it shows what is wrong, what passed and what to do.
+Press **Fix the 2 invoices**. The fix screen shows the original on the left. On the right it shows what is wrong, what passed and what to do.
 
 ![Fix 08](screenshots/06-fix-08.png)
 
@@ -71,11 +71,11 @@ Set **Due date** to **2026-03-15**, tick **I checked the handwritten change agai
 
 ![08 answered](screenshots/07-fix-08-answered.png)
 
-**Expected:** *TF-2026-0125 registered as ACC-0009.* The next invoice to review, 09, opens by itself.
+**Expected:** *TF-2026-0125 approved and registered in the accounting system as ACC-0009. 1 invoice still needs review.* You are back on **Invoices**.
 
 ### 6. Fix invoice 09: the total (30 s)
 
-The total row shows the printed ¥147,497 against the calculated ¥147,496.
+Open invoice 09 from **Invoices**. The total row shows the printed ¥147,497 against the calculated ¥147,496.
 
 ![Fix 09](screenshots/08-fix-09.png)
 
@@ -83,7 +83,7 @@ The paper is wrong by ¥1. Press **Use calculated total ¥147,496**: the badge c
 
 ![09 fixed](screenshots/09-fix-09-filled.png)
 
-**Expected:** *OSK-26-0128 registered as ACC-0010.*
+**Expected:** *OSK-26-0128 approved and registered in the accounting system as ACC-0010.*
 
 ### 7. Deal with what can't be registered (30 s)
 
@@ -91,7 +91,7 @@ Open invoice 07 from **Invoices**. It is a second copy of invoice 01, which is a
 
 ![07 duplicate](screenshots/10-cant-register-07.png)
 
-**Expected:** *YM-2026-0107 discarded as a duplicate.* Invoice 10 opens. Its supplier is not in the accounting system. Once someone adds it there, **Check again** registers it. Until then it waits; nothing is sent.
+**Expected:** *YM-2026-0107 discarded as a duplicate.* Now open invoice 10. Its supplier is not in the accounting system. Once someone adds it there, **Check again** registers it. Until then it waits; nothing is sent.
 
 ![10 supplier not found](screenshots/11-cant-register-10.png)
 

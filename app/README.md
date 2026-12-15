@@ -73,7 +73,7 @@ Set in `.env`. `.env.example` has working defaults for a local demo.
 | `DJANGO_ALLOWED_HOSTS` | Comma-separated host names |
 | `DATA_DIR` | Where the SQLite database and uploads live (`./data` locally, a volume in Docker) |
 | `LLM_PROVIDER` | `replay` (saved answers, no key), `gemini` or `ollama` (local model) |
-| `LLM_MODEL` | Model name for the provider, e.g. `gemini-3.6-flash` or `qwen3.5:4b` |
+| `LLM_MODEL` | Model name for the provider, e.g. `gemini-3.8-flash` or `qwen3.5:4b` |
 | `GEMINI_API_KEY` | API key for `gemini` |
 | `OLLAMA_BASE_URL` | Ollama address outside Docker (default `http://localhost:11434`) |
 | `OLLAMA_TIMEOUT` | Seconds to wait for one invoice from Ollama (default 1800) |

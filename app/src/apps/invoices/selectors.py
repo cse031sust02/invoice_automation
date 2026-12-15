@@ -438,12 +438,6 @@ def _yen(amount: int) -> str:
     return f"¥{amount:,}"
 
 
-def next_to_review(after: Invoice, status: str = Status.NEEDS_REVIEW) -> Invoice | None:
-    """The next invoice that needs a person, oldest first; wraps around to earlier ones."""
-    waiting = Invoice.objects.filter(status=status).exclude(pk=after.pk)
-    return waiting.filter(pk__gt=after.pk).order_by("id").first() or waiting.order_by("id").first()
-
-
 # --- Can't register screen (SPEC-010) ---
 
 

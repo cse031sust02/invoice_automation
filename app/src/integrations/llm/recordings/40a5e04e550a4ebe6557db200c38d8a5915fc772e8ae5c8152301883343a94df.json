@@ -2,11 +2,11 @@
   "filename": "invoice_03.pdf",
   "sha256": "40a5e04e550a4ebe6557db200c38d8a5915fc772e8ae5c8152301883343a94df",
   "provider": "gemini",
-  "model": "gemini-3.6-flash",
-  "recorded_at": "2026-12-13T08:53:20+00:00",
+  "model": "gemini-3.8-flash",
+  "recorded_at": "2026-12-15T04:20:03+00:00",
   "input_tokens": 1021,
-  "output_tokens": 4910,
-  "duration_ms": 66957,
+  "output_tokens": 3061,
+  "duration_ms": 19974,
   "response": {
     "supplier_name": "東京フーズ株式会社",
     "supplier_registration_no": "T3030003000303",
@@ -18,25 +18,25 @@
     "total": "125,357",
     "lines": [
       {
-        "description": "業務用コーヒー豆",
+        "description": "業務用コーヒー豆 1kg",
         "quantity": "24",
-        "unit": "1kg",
+        "unit": null,
         "unit_price": "2,800",
         "amount": "67,200",
         "tax_rate": "8%"
       },
       {
-        "description": "紙コップ",
+        "description": "紙コップ 100個入",
         "quantity": "30",
-        "unit": "100個入",
+        "unit": null,
         "unit_price": "1,200",
         "amount": "36,000",
         "tax_rate": "10%"
       },
       {
-        "description": "ミネラルウォーター",
+        "description": "ミネラルウォーター 2L",
         "quantity": "48",
-        "unit": "2L",
+        "unit": null,
         "unit_price": "180",
         "amount": "8,640",
         "tax_rate": "8%"

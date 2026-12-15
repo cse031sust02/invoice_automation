@@ -2,11 +2,11 @@
   "filename": "invoice_10.jpg",
   "sha256": "678b89743f76d18ee21a2d6c046419411d2b10013ad1c2bf7abf211ecf57b310",
   "provider": "gemini",
-  "model": "gemini-3.6-flash",
-  "recorded_at": "2026-12-13T08:56:56+00:00",
+  "model": "gemini-3.8-flash",
+  "recorded_at": "2026-12-15T04:21:16+00:00",
   "input_tokens": 1581,
-  "output_tokens": 1410,
-  "duration_ms": 6795,
+  "output_tokens": 1187,
+  "duration_ms": 9924,
   "response": {
     "supplier_name": "新星ロジスティクス株式会社",
     "supplier_registration_no": "T9090009000909",
@@ -18,7 +18,7 @@
     "total": "214,280",
     "lines": [
       {
-        "description": "倉庫保管料（1月分）",
+        "description": "倉庫保管料(1月分)",
         "quantity": null,
         "unit": "式",
         "unit_price": null,

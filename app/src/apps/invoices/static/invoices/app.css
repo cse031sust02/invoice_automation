@@ -57,6 +57,15 @@ h2 { margin: 0 0 12px; font-size: 17px; }
 .panel > .ph { padding: 14px 18px; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; gap: 12px; }
 .panel > .pb { padding: 16px 18px; }
 
+/* Confirm screen: one colour per group */
+.panel.group { border: 1px solid var(--accent); border-left-width: 6px; }
+.panel.group > .ph { background: var(--tint); border-bottom-color: var(--accent); color: var(--ink); font-size: 16px; }
+.panel.group > .ph .sub { color: var(--ink); }
+.panel.group.ok { --accent: #2E9E64; --tint: var(--ok-bg); --ink: var(--ok); }
+.panel.group.rev { --accent: #E09422; --tint: var(--rev-bg); --ink: var(--rev); }
+.panel.group.blk { --accent: #D2463C; --tint: var(--blk-bg); --ink: var(--blk); }
+.panel.group.ok input[type=checkbox] { accent-color: var(--ok); }
+
 /* Tabs */
 .tabs { display: flex; gap: 6px; margin-bottom: 12px; flex-wrap: wrap; }
 .tabs a { padding: 6px 12px; border-radius: 999px; color: var(--muted); font-size: 14px; font-weight: 500; }

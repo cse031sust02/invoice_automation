@@ -83,7 +83,7 @@ def test_discard_duplicate(clerk, samples_read):
     assert reason.endswith("discarded by clerk.")
     assert not RegistrationAttempt.objects.exists()
     # Next Can't register invoice: 10.
-    assert response["Location"] == _url(_invoice("invoice_10.jpg"))
+    assert response["Location"] == reverse("invoice-list")
 
 
 @pytest.mark.parametrize("name", ["invoice_10.jpg", "invoice_01.pdf"])
@@ -197,7 +197,7 @@ def test_reject_from_the_blocked_screen(clerk, samples_read):
     invoice.refresh_from_db()
     assert invoice.status == Status.REJECTED
     assert invoice.history.first().reason == "Rejected by clerk: Not our supplier"
-    assert response["Location"] == _url(_invoice("invoice_07.jpg"))
+    assert response["Location"] == reverse("invoice-list")
 
 
 @pytest.mark.parametrize("action", ["invoice-check-again", "invoice-correct"])

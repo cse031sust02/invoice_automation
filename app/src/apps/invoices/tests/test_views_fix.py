@@ -190,7 +190,7 @@ def test_a_blank_added_line_is_ignored(clerk, samples_read):
 # --- approve ----------------------------------------------------------------------------
 
 
-def test_08_with_date_and_tick_is_registered_and_moves_to_the_next(clerk, samples_read):
+def test_08_with_date_and_tick_is_registered_and_goes_back_to_the_list(clerk, samples_read):
     invoice = _invoice("invoice_08.jpg")
     post = _post_data(invoice, "approve", due_date="2026-03-15", handwriting_checked="on")
     response = clerk.post(_url(invoice), post)
@@ -199,8 +199,7 @@ def test_08_with_date_and_tick_is_registered_and_moves_to_the_next(clerk, sample
     assert invoice.status == Status.REGISTERED
     registered = next(r for r in get_client().list_invoices() if r.invoice_number == "TF-2026-0125")
     assert registered.due_date.isoformat() == "2026-03-15"
-    # Next Needs review invoice: 09.
-    assert response["Location"] == _url(_invoice("invoice_09.pdf"))
+    assert response["Location"] == reverse("invoice-list")
     history = invoice.history.order_by("id")
     assert all(h.actor == "clerk" for h in history if h.to_status == Status.REGISTERED)
 
@@ -232,15 +231,11 @@ def test_09_with_the_calculated_total_is_registered(clerk, samples_read):
     registered = next(r for r in get_client().list_invoices() if r.invoice_number == "OSK-26-0128")
     assert registered.total_amount == 147496
     assert Correction.objects.get().field == "total"
-    # 08 is the only one left in review.
-    assert response["Location"] == _url(_invoice("invoice_08.jpg"))
-
-
-def test_last_one_goes_back_to_the_list(clerk, samples_read):
-    _invoice("invoice_08.jpg").delete()
-    invoice = _invoice("invoice_09.pdf")
-    response = clerk.post(_url(invoice), _post_data(invoice, "approve", total="147496"))
+    # Back to the list, saying what happened and what is left (08).
     assert response["Location"] == reverse("invoice-list")
+    page = clerk.get(response["Location"]).content.decode()
+    assert "OSK-26-0128 approved and registered" in page
+    assert "1 invoice still needs review." in page
 
 
 def test_supplier_choice_on_the_screen(clerk, samples_read):
@@ -268,12 +263,12 @@ def test_reject_needs_a_reason(clerk, samples_read):
     assert invoice.status == Status.NEEDS_REVIEW
 
 
-def test_reject_is_final_and_moves_to_the_next(clerk, samples_read):
+def test_reject_is_final_and_goes_back_to_the_list(clerk, samples_read):
     invoice = _invoice("invoice_09.pdf")
     response = clerk.post(
         reverse("invoice-reject", args=[invoice.pk]), {"reason": "Wrong total, asked for a new one"}
     )
-    assert response["Location"] == _url(_invoice("invoice_08.jpg"))
+    assert response["Location"] == reverse("invoice-list")
     invoice.refresh_from_db()
     assert invoice.status == Status.REJECTED
     assert invoice.history.first().reason == "Rejected by clerk: Wrong total, asked for a new one"

@@ -59,7 +59,7 @@ Following the prototype:
 - **Automatic checks**: "6 of 8 passed" with ✓/✕ per check.
 - **Invoice details form**: supplier, registration no., invoice no., issue and due dates (date pickers), lines (description, qty, unit, unit price, amount, tax 10 %/8 %; add and remove lines), subtotal, tax, total. Calculated subtotal/tax/total shown live next to the printed ones (JS, display only; the server decides).
 - **Buttons**: **Save & check again**, **Approve & register** (disabled with a hint until the questions are answered), **Reject** (asks for a reason).
-- After approve or reject: go to the **next invoice that needs review**, or back to the list if none.
+- After approve or reject: go **back to the list**, with a message saying what happened and how many still need review.
 
 ## API
 `GET /invoices/<id>/`, `POST /invoices/<id>/` (`action` = `save` | `approve`), `POST /invoices/<id>/reject/`.

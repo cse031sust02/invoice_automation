@@ -2,11 +2,11 @@
   "filename": "invoice_04.jpg",
   "sha256": "e96b7baf7f1ea8d92cccfc62efd9dcbf1571125dbca8e466d0f8494ab1e1ae82",
   "provider": "gemini",
-  "model": "gemini-3.6-flash",
-  "recorded_at": "2026-12-13T08:54:14+00:00",
+  "model": "gemini-3.8-flash",
+  "recorded_at": "2026-12-15T04:20:15+00:00",
   "input_tokens": 1581,
-  "output_tokens": 1803,
-  "duration_ms": 54223,
+  "output_tokens": 1591,
+  "duration_ms": 11724,
   "response": {
     "supplier_name": "有限会社佐藤商店",
     "supplier_registration_no": "T2020002000202",
@@ -43,9 +43,9 @@
     ],
     "handwritten_marks": [
       {
-        "text": "受領 1/20 経理",
+        "text": "受領 1 / 20 経理",
         "near_field": "other",
-        "description": "Receipt stamp with handwritten date 1/20 and department stamp"
+        "description": "receipt stamp with handwritten date"
       }
     ]
   }

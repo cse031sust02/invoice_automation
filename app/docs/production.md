@@ -14,32 +14,32 @@ docker compose exec web python manage.py usage_report --per-month 5000
 
 ### AI reading (measured)
 
-Each invoice is read once by Gemini 3.6 Flash. The 12 sample invoices were read through the real API and their token counts recorded:
+Each invoice is read once by Gemini 3.8 Flash. The 12 sample invoices were read through the real API and their token counts recorded:
 
 | | Median | Slowest / largest |
 |---|---|---|
 | Tokens in (prompt + file) | 1,581 | 1,581 |
-| Tokens out (answer + thinking) | 1,460 | 4,910 |
-| Seconds | 31.2 | 67.0 |
+| Tokens out (answer + thinking) | 1,343 | 3,061 |
+| Seconds | 10.5 | 20.0 |
 
-Output tokens include the model's thinking tokens, which are billed as output. They are **87% of the cost**. Two invoices (02 and 03) used more than 4,800 output tokens each and cost twice the median.
+Output tokens include the model's thinking tokens, which are billed as output. They are **84% of the cost**. Invoices 02 and 03 used the most (2,600–3,100 output tokens) and cost the most.
 
-Published price for Gemini 3.6 Flash, paid tier, standard (non-batch) requests, per 1M tokens:
+Listed price for Gemini 3.8 Flash, paid tier, standard (non-batch) requests, per 1M tokens:
 
 | Period | Input | Output |
 |---|---|---|
 | Until 2026-12-31 | $0.75 | $3.75 |
 | From 2027-01-01 | $1.50 | $7.50 |
 
-Source: Google AI Studio pricing page (aistudio.google.com/docs/pricing), checked 2026-12-14.
+Source: third-party price lists ([aipricing.guru](https://www.aipricing.guru/models/gemini-3-8-flash/), [layer3labs.io](https://www.layer3labs.io/guides/gemini-3-8-flash-pricing)), checked 2026-12-15. **Confirm on Google's own pricing page before relying on it.**
 
 The app's defaults use the **2027 price**, so estimates stay valid next year:
 
 | | At 2027 price (default) | At 2026 price |
 |---|---|---|
-| Average per invoice | **$0.0167** | $0.0084 |
-| Most expensive sample | $0.0384 | $0.0192 |
-| 1,000 invoices a month | **$16.72** | $8.36 |
+| Average per invoice | **$0.0135** | $0.0068 |
+| Most expensive sample | $0.0245 | $0.0122 |
+| 1,000 invoices a month | **$13.53** | $6.77 |
 
 Prices are settings (`LLM_PRICE_INPUT_PER_MTOK`, `LLM_PRICE_OUTPUT_PER_MTOK`); the report recomputes with whatever is set.
 
@@ -55,7 +55,7 @@ Batch requests cost half, but answers can take up to a day. Clerks expect to see
 
 ### The cost that matters most: people's time (estimate)
 
-AI and hosting together come to about $30–40 a month at 1,000 invoices. A person's time is far larger:
+AI and hosting together come to about $25–40 a month at 1,000 invoices. A person's time is far larger:
 
 - A **Ready** invoice takes a few seconds: the clerk looks at the confirm list and presses Register once for the whole batch.
 - A **Needs review** invoice takes 1–2 minutes: open it, compare with the file, correct a value or confirm handwriting, approve.
@@ -70,13 +70,13 @@ The correction history (`Correction`) shows which fields people fix most. That i
 | Step | Time | Measured how |
 |---|---|---|
 | Upload | < 1 s | Local |
-| Waiting in the queue | 0 to N × 31 s | One reader; see below |
-| AI reading | median **31 s**, slowest **67 s** | 12 real readings |
+| Waiting in the queue | 0 to N × 11 s | One reader; see below |
+| AI reading | median **11 s**, slowest **20 s** | 12 real readings |
 | Checks | ~3 ms + two accounting API calls | Test run against the local accounting API |
 | Registration | ~6 ms + one API call | Same |
 | Human confirmation | seconds to minutes | See above |
 
-The worker reads **one invoice at a time**. A batch of 12 took about 7 minutes in total (the sum of the 12 reading times). That is about 115 invoices an hour, or 1,000 invoices in roughly 9 hours of reading, spread across a month. This is enough for 1,000 a month but not for a 1,000-invoice batch on the last day of the month.
+The worker reads **one invoice at a time**. The 12 samples take a little over 2 minutes in total (the sum of the 12 reading times). That is about 300 invoices an hour, or 1,000 invoices in roughly 3 hours of reading, spread across a month. This is enough for 1,000 a month but not for a 1,000-invoice batch on the last day of the month.
 
 Over a real network, each accounting API call adds tens to hundreds of milliseconds. That is still small next to reading.
 
@@ -84,8 +84,8 @@ Over a real network, each accounting API call adds tens to hundreds of milliseco
 
 In the order they would be hit as use grows:
 
-1. **The free tier of the AI API.** It allows about 20 requests a day for this model, and Google may use free-tier data to improve its products. Invoices contain supplier and pricing data, so **a paid tier is required** before real use. When a limit is hit, the app pauses reading and resumes by itself; nothing is lost, but nothing is read either.
-2. **One reader at a time.** Throughput is about 115 invoices an hour. A month-end peak queues up. The fix is several workers. Today the worker assumes it is alone: it takes the next invoice without a claim, and at start-up puts every invoice left in Reading back in the queue. Several workers need each read claimed with the same conditional update the app already uses for registration (UPLOADED → READING only if still UPLOADED), and the start-up reset limited to readings older than a timeout.
+1. **The free tier of the AI API.** Its daily request limit is small (about 20 a day with Gemini 3.6 Flash, used earlier), and Google may use free-tier data to improve its products. Invoices contain supplier and pricing data, so **a paid tier is required** before real use. When a limit is hit, the app pauses reading and resumes by itself; nothing is lost, but nothing is read either.
+2. **One reader at a time.** Throughput is about 300 invoices an hour. A month-end peak queues up. The fix is several workers. Today the worker assumes it is alone: it takes the next invoice without a claim, and at start-up puts every invoice left in Reading back in the queue. Several workers need each read claimed with the same conditional update the app already uses for registration (UPLOADED → READING only if still UPLOADED), and the start-up reset limited to readings older than a timeout.
 3. **SQLite allows one writer.** Fine for one web process and one worker. With several workers and clerks, writes start waiting. Moving to Postgres needs no code change beyond the database setting.
 4. **Supplier list changes.** A new supplier not yet in the accounting system shows up as Can't register until someone adds it; then **Check again** registers it. This is correct behaviour, but it puts work on people if suppliers are added often.
 5. **Changes in reading quality.** A new model version, a prompt change or a new invoice layout can make reading worse without any error. The checks catch wrong totals, but not a misread invoice number that is still a valid number. The 12 recorded readings are kept as a fixed test set, and the correction rate per field should be watched after any change.

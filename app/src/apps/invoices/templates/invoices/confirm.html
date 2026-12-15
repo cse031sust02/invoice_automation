@@ -40,7 +40,7 @@
   <form method="post" action="{% url 'batch-register' batch.pk %}" id="confirm-form">
     {% csrf_token %}
     {% if ready %}
-    <div class="panel">
+    <div class="panel group ok">
       <div class="ph"><strong>✓ Ready to register — all checks passed</strong><span class="sub">Untick any you want to hold back</span></div>
       <table><tbody>
       {% for r in ready %}
@@ -56,7 +56,7 @@
     {% endif %}
 
     {% if review %}
-    <div class="panel">
+    <div class="panel group rev">
       <div class="ph"><strong>! Needs review — fix one detail, then register</strong></div>
       <table><tbody>
       {% for r in review %}
@@ -68,7 +68,7 @@
     {% endif %}
 
     {% if blocked %}
-    <div class="panel">
+    <div class="panel group blk">
       <div class="ph"><strong>✕ Can’t register — will not be sent</strong></div>
       <table><tbody>
       {% for r in blocked %}

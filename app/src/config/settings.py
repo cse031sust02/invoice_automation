@@ -132,7 +132,7 @@ ACCOUNTING_API_TIMEOUT = float(env("ACCOUNTING_API_TIMEOUT", "10"))
 # LLM provider (SPEC-004).
 LLM_PROVIDER = env("LLM_PROVIDER", "replay")
 LLM_MODEL = env("LLM_MODEL")
-# USD per 1M tokens, for the usage report. Defaults: Gemini 3.6 Flash, standard paid tier,
+# USD per 1M tokens, for the usage report. Defaults: Gemini 3.8 Flash, standard paid tier,
 # from 2027-01-01 (until 2026-12-31: 0.75 / 3.75). Output includes thinking tokens.
 LLM_PRICE_INPUT_PER_MTOK = float(env("LLM_PRICE_INPUT_PER_MTOK", "1.50"))
 LLM_PRICE_OUTPUT_PER_MTOK = float(env("LLM_PRICE_OUTPUT_PER_MTOK", "7.50"))

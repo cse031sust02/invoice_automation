@@ -1,158 +1,239 @@
 # Submission
 
-- Name: Talha Ibne Imam
-- Submission date (YYYY-MM-DD): 2026-12-14
-- Hours actually spent: [TODO]
-- Repository / how to run it: [TODO: repository link]
+- **Name:** Talha Ibne Imam
+- **Submission date (YYYY-MM-DD):** 2026-12-14
+- **Hours actually spent:** Approximately 8–9 hours
+- **Repository / how to run it:** [https://github.com/cse031sust02/invoice_automation.git](https://github.com/cse031sust02/invoice_automation.git)
 
-To run it: `cd app && cp .env.example .env && docker compose up --build`, then open http://localhost:8000. You don't need an API key. By default the app uses saved Gemini answers for the 12 sample invoices. I added a 3-minute walk-through with screenshots in `app/docs/demo.md`.
+To run the application:
+
+```bash
+cd app
+cp .env.example .env
+docker compose up --build
+```
+
+**Demo and setup**
+
+Gemini is selected by default for quick testing with a live AI model. Ollama is also available as a local model option, and saved AI responses can be used to replay the 12 sample invoices without making live AI requests.
+
+For security reasons, I have not included the Gemini API key in the Git repository. I will share the key separately by email. The application can also be configured to use Ollama or saved responses instead.
+
+A short walkthrough and screenshots are available in `app/docs/demo.md`.
 
 ## 1. Understanding the request
 
-The client asked if AI can read their invoices and put them into the accounting system.
+The client described a manual invoice-entry process that takes too much time, especially at month-end. There is also a risk of duplicate payments caused by typing mistakes.
 
-But the real trouble is that the staff type everything by hand, month-end means overtime, and one typo almost made them pay twice. So only reading the invoice is not enough. I tried to solve this: the staff should type much less, and a wrong or duplicate invoice should not get into the accounting system.
+I understood that the real problem is not just reading information from invoices. It is making invoice entry faster while keeping the accounting data accurate and preventing incorrect or duplicate registrations.
 
-So my main idea is simple. The AI reads, the code checks, and a person decides.
+So I focused on building an end-to-end workflow:
+
+1. Upload one or more invoices.
+2. Use AI to read the invoice information.
+3. Convert the extracted values into the accounting system's required format.
+4. Run validation and duplicate checks.
+5. Let a staff member review and approve anything that needs attention.
+6. Register approved invoices through the existing accounting API.
+
+My main goal was to avoid sending unverified AI output directly to the accounting system.
 
 ## 2. What you would have asked the client
 
 | What you wanted to ask | The assumption you made | Why |
 |---|---|---|
-| How do you want the app? A web app or something else? | A web app. The staff upload invoices there and register them to the accounting software from it. | Easy to use for the staff, nothing to install. |
-| How many people will use it, and how many invoices? | A small team, a few hundred invoices a month, mostly at month-end. | The client only mentions the accounting staff. |
-| How do the invoices come in? | Staff upload the files, many at once. | Simplest to start. Email can be added later. |
-| Can we register automatically? | No. A person confirms first. Ready ones can be registered together with one click. | They almost paid twice. One click still saves most of the time. |
-| If someone wrote a change by hand, which value is correct? | The person decides after looking at the original. | It could be agreed with the supplier, or just a note. We should not guess. |
-| What if the total does not match the lines? | Show it to the person. They use the calculated total or ask the supplier. | We don't know which one the supplier means. |
-| What if the supplier is not in the accounting system? | We can't register it. Show the reason, and check again after the supplier is added. | The API cannot create suppliers. |
-| Is the same invoice number from the same supplier always a duplicate? | Yes. | The accounting system also treats it that way. |
-| What if there is no unit on a line? | Use 式. | The API needs a unit. |
+| How many invoices do you process each month? | A few hundred invoices per month. | This is enough to design a useful first version without building for a very large volume. |
+| Who will use the application? | Accounting staff will upload and review invoices through a web interface. | The client described an existing accounting team and did not mention other user groups. |
+| Should invoices be registered automatically? | A staff member must approve an invoice before registration. | Incorrect payments are a bigger risk than saving a few more seconds. |
+| How should handwritten information be handled? | Handwritten changes should be flagged for manual review. | Handwriting can change important details such as dates or amounts. |
+| What happens if the invoice total does not match the line items? | Stop automatic registration and ask the user to review it. | The application should not silently change financial values to make them match. |
+| What happens if a supplier is not in the accounting system? | Do not register the invoice. Explain that the supplier needs to be added or matched first. | The API only accepts suppliers that already exist in its master data. |
+| How should duplicate invoices be identified? | Use supplier and invoice number together. | The accounting API uses this combination to identify duplicates. |
 
 ## 3. Scoping decisions
 
-This is how I worked:
-
-- I read the whole assignment very carefully.
-- I ran the mock API to understand it.
-- I thought about the UI/UX and made some mockup screens quickly with AI.
-- I wrote the full requirements as specs, also with AI.
-- I built the specs one by one with AI, and reviewed the output after each one.
-
-For the order, I did the parts that can cause a wrong payment first, then the screens.
+I had around 8–9 hours, so I focused first on making the complete invoice-to-accounting workflow work rather than building a large application around it.
 
 **What you built**
 
-- Web app, background reader and the accounting API, all started with one command.
-- AI reading, converting the values (令和 dates, ¥, △, tax codes), 8 checks and registration.
-- Screens to upload, watch the reading, confirm, fix an invoice, and see why something can't be registered.
-- Invoice list and activity log, so you can see what happened to each invoice.
-- Two commands: `reconcile` (compare with the accounting system) and `usage_report` (tokens, time, cost).
-- Notes on cost, limits and risks.
+- Read the assignment and explored the accounting API and sample invoices.
+- Used AI to prepare initial UI ideas and technical specifications.
+- Built a web application, invoice-reading process and accounting API integration.
+- Added invoice upload with processing status and a review screen.
+- Used AI to extract invoice details and convert Japanese dates, amounts, tax rates and other values into the required format.
+- Added eight validation checks covering required fields, dates, line totals, tax calculations, total amounts, handwritten changes, supplier matching and duplicate invoices.
+- Added review, editing and explanation screens so users can understand why an invoice needs attention.
+- Added invoice history and activity logs.
+- Added `reconcile` and `usage_report` commands for checking registration records and usage.
+- Added a single-command startup using Docker Compose.
 
 **What you left out, and why**
 
-I left these out mainly because of the time limit.
-
-- **Multiple users and roles.** A real app will have many users with different roles. For now there is one demo login.
-- **A proper task queue.** Reading is heavy, so it already runs in the background, but with only one simple worker. A real app needs a queue and more workers.
-- **More AI models.** I wanted to be able to switch the AI model easily, so it sits behind one interface. But only Gemini and the saved-answer mode are implemented.
-- **Accuracy measurement.** I planned to compare the AI output with hand-checked answers, but cut it. I think this is the biggest gap.
-- Email intake, adding suppliers, cloud deployment and CSV export. Nice to have, not needed to show it working.
+- **Multi-user roles and permissions:** I kept a single demo login. User management was not necessary to demonstrate the main workflow.
+- **A full background task queue:** I used a simple worker for this version. A proper queue system can be added when processing volume increases.
+- **A wider AI model comparison:** I designed the integration so models can be switched easily. I initially chose Gemini because I had limited time to explore and compare different models for invoice reading, and its free tier was a quick way to get started. When I began testing more heavily, I encountered rate limits on the free tier. I then added Ollama so I could run more tests without depending on Gemini's usage limits. Both Gemini and Ollama are now available, along with saved-answer mode for repeatable testing.
+- **Accuracy benchmarking:** I tested the sample invoices and reviewed incorrect results, but I did not have enough time to build a proper field-by-field accuracy measurement system.
 
 ## 4. Design and technology choices
 
+The application follows this workflow:
+
+```text
+Invoice Upload
+      |
+      v
+AI Invoice Reading
+      |
+      v
+Convert and Normalize Values
+      |
+      v
+Run Validation Checks
+      |
+      +-----------------------+
+      |                       |
+      v                       v
+   Ready                 Needs Review
+      |                       |
+      v                       v
+Human Approval          Human Correction
+      |                       |
+      +-----------+-----------+
+                  |
+                  v
+        Accounting API
+                  |
+                  v
+        Registration Result
 ```
-Upload → AI reads → code converts values → 8 checks
-                                              │
-         Ready ─────────→ person confirms ──→ accounting API
-         Needs review ──→ person fixes ─────→ checks again → accounting API
-         Can't register → person sees why and what to do
-```
 
-An invoice is Ready only if all of these pass:
+If an invoice cannot be registered, the application explains the reason instead of silently ignoring it.
 
-1. Required fields are there
-2. Dates are valid
-3. Lines add up to the subtotal
-4. Tax is correct for each tax code
-5. Subtotal + tax = total
-6. No handwritten change
-7. Supplier exists in the accounting system
-8. It is not a duplicate
+**AI and invoice reading**
 
-Checks 3 to 5 are important. The API calculates the totals again from the lines we send, so it never sees if the number printed on the paper is different. We have to check that ourselves.
+I used Gemini for the initial invoice-reading implementation. It was a practical starting point because I could test it quickly using the free tier. I later added Ollama after encountering Gemini free-tier rate limits during heavier testing.
 
-| I chose | Instead of | Why |
-|---|---|---|
-| Gemini 3.6 Flash reading the file directly | OCR or `pdfplumber` with a template for each supplier | Every supplier has a different layout, many files are scans, and there is handwriting. |
-| AI only copies the text, Python does the rest | AI converting and checking too | For money, the checks must give the same result every time and be testable. |
-| Failed checks decide what needs review | The AI's confidence score | I don't trust the score. |
-| A person confirms | Fully automatic | Last chance to catch a wrong reading. |
-| Django templates with a little JavaScript | React / Next.js | The screens are simple. |
-| SQLite and a simple worker | PostgreSQL, Celery, Redis | Enough for this volume and easy to run. |
+The integration is designed to make switching between models easier. I also included saved-answer mode, which replays responses for the 12 sample invoices. This allows me to test the rest of the application without repeatedly calling a live model.
 
-For the LLM I used Gemini 3.6 Flash ([TODO: free tier or paid]). It reads Japanese invoices and images well and takes PDFs directly. The model can be changed in `.env`. Tests and the demo use saved answers, so they work without a key.
+I chose direct invoice reading with the model rather than building separate OCR templates for every supplier. The sample invoices have different layouts, and maintaining supplier-specific templates would take more time.
+
+**Validation and business rules**
+
+I kept financial calculations and format conversions in Python rather than asking the AI to calculate everything.
+
+The application checks:
+
+1. Required fields are present.
+2. Dates are valid and correctly ordered.
+3. Line amounts match the subtotal.
+4. Tax is calculated correctly for each tax code.
+5. Subtotal, tax and total match.
+6. Handwritten changes are flagged for review.
+7. The supplier exists in the accounting system.
+8. The invoice is not a duplicate.
+
+The accounting API recalculates totals from the line items, so I also validate the figures before sending the request.
+
+**Technology choices**
+
+- **Django:** Used for the web application and backend.
+- **Python:** Used for validation, data conversion and API integration.
+- **Gemini and Ollama:** Used for AI invoice reading, with saved-answer mode for repeatable tests.
+- **SQLite:** Used for the application's local data storage.
+- **Simple worker:** Used for invoice processing in this demo.
+
+I chose Django templates with a small amount of JavaScript instead of React or Next.js because the main requirement was to build and demonstrate the complete workflow within the available time.
+
+I also avoided adding PostgreSQL, Redis and Celery at this stage. They would be useful for a production deployment, but they were not necessary for this demonstration.
 
 ## 5. How you used AI, and how you checked it
 
 **What you delegated to AI**
 
-- Mockup screens, to fix the user flow before coding.
-- Writing the requirements and specs.
-- Coding, one spec at a time.
-- In the app itself, the AI only reads the invoice and lists any handwriting.
+I used AI during development for initial UI ideas, technical specifications and coding.
 
-I wrote the rules for the coding AI in `AGENTS.md`, and each spec had acceptance criteria that can be tested.
+I broke the work into smaller specifications and asked AI to implement them one at a time. I also used an `AGENTS.md` file to provide project instructions and keep the implementation aligned with the requirements.
+
+Inside the application, AI is responsible for reading invoice information and identifying handwritten content. It does not make the final decision about whether an invoice should be registered.
 
 **How you verified the output**
 
-- After every spec I ran it and checked the output before going to the next one.
-- 433 automated tests. They don't call the real AI.
-- For the invoices: the 8 checks, the person's confirmation, and an expected result I wrote down before building (8 ready, 2 need review, 2 can't register).
+I reviewed the implementation after each specification and ran automated tests throughout development.
 
-I have not measured the accuracy field by field, so I can't say how accurate it is.
+The project currently has 446 automated tests. These tests do not call a live AI model. Instead, they use controlled inputs and saved responses so the same scenarios can be tested repeatedly.
+
+I also checked the 12 sample invoices against the expected results:
+
+- 8 invoices were initially ready for registration.
+- 2 invoices needed human review.
+- 2 invoices could not be registered.
+
+This helped me test the validation logic, review process and accounting API integration separately from live model availability.
 
 **A case where the AI got it wrong**
 
-Invoice 08 has a note in red ink: "→ 3/15 に変更". It changes the due date to 15 March. The note is written over the bank account line. Gemini read it as "3456 5 に変更" and said it changes the bank account number. Both were wrong.
+Invoice 08 was a useful example.
 
-The app still stopped the invoice, because any handwritten change goes to a person. But the review screen showed the AI's wrong explanation like it was true, and the demo script said the same, so following it registered the old date. I fixed both. The screen now says it is only the AI's guess and to check the original. A user can still tick the box without changing the date, so the risk is lower but not gone.
+It contained a handwritten note in red saying that the due date should be changed to 15 March. The note was written over the bank account details.
 
-The coding AI also had problems. It often made things more complicated than needed, or built things I did not ask for yet, so I had to review and cut them. Also, the first invoice and log pages it made were not easy to understand, for example what exactly was wrong with an invoice.
+Gemini misread the handwriting as something related to a bank account change. The application correctly flagged the invoice because it contained a handwritten change, but the review screen initially presented the AI's interpretation as if it were confirmed information.
+
+This exposed a problem in my own design: even when an invoice is flagged, the explanation shown to the user must not make an AI guess look like a fact.
+
+I updated the review screen to clearly label this information as an AI interpretation and tell the user to check the original invoice.
+
+The user can still approve an invoice without correcting the extracted date, so the risk is reduced but not completely removed. A better solution would show the relevant invoice area beside the extracted field and require explicit confirmation of important changes.
 
 ## 6. Integrating with the accounting system
 
-| Constraint | How I handled it |
-|---|---|
-| Dates must be `YYYY-MM-DD`, amounts whole yen | Converted in code, including 令和 dates and △ minus amounts |
-| Needs tax codes, not rates | 10% → T10, 8% → T08 |
-| Supplier must be in its list | Match by registration number, then by name or alias |
-| Refuses duplicates | Check the same upload, our records and the accounting system before sending |
-| No idempotency key | After a timeout, look for the invoice first, then send again |
-| Keeps data only in memory | We keep our own record, and `reconcile` shows any difference |
+I kept the accounting API unchanged and handled its requirements in the application before sending registration requests.
+
+The main conversions and checks include:
+
+- Convert dates into `YYYY-MM-DD` format, including Japanese Reiwa dates.
+- Convert amounts into whole Japanese yen.
+- Convert tax rates into the API's `T10` and `T08` tax codes.
+- Match suppliers using their registration number, name or known aliases.
+- Check for duplicates using supplier and invoice number.
+- Check line totals, tax calculations and the final amount before registration.
+
+The API does not provide an idempotency key. If a request times out, the application should check the accounting system before retrying, rather than risk registering the same invoice twice.
+
+The mock API also stores records in memory. For that reason, I added application-side records and a reconciliation command to compare the application's records with the accounting system.
 
 | Invoice | Result | How you handled it |
 |---|---|---|
-| 01–05 | Registered | All checks passed |
-| 06 | Registered | Supplier name is written as an alias (ヤマダ製作所) |
-| 07 | Not registered | Same invoice as 01. The user sees both side by side and discards it |
-| 08 | Registered after review | Due date changed by hand. The user sets it to 3/15 and approves |
-| 09 | Registered after review | Total is ¥1 more than the lines. The user takes ¥147,496, or rejects and asks the supplier |
-| 10 | Not registered | Supplier is not in the accounting system. "Check again" after it is added |
-| 11 | Registered | 令和 dates converted |
-| 12 | Registered | Discount △30,000 sent as a minus line |
+| 01–05 | Registered | All validation checks passed. |
+| 06 | Registered | Matched the supplier using its alias, ヤマダ製作所. |
+| 07 | Not registered | Detected as a duplicate of invoice 01. The application shows the existing invoice so the user can compare them. |
+| 08 | Registered after review | Handwritten changes were flagged. The user could review the original and correct the due date to 15 March. |
+| 09 | Registered after review | The invoice total differed from the line-item calculation by ¥1. The user could accept the invoice amount or reject it for clarification. |
+| 10 | Not registered | Supplier was not found in the accounting system. The application explains that the supplier must be added or matched first. |
+| 11 | Registered | Converted the Japanese Reiwa date into the required date format. |
+| 12 | Registered | Converted the △30,000 discount into a negative line amount. |
 
 ## 7. Cost, limits, and risk in production
 
-- **Cost per invoice** (and what makes it up): about $0.0167 for the AI. I counted the tokens of 12 real readings (median 1,581 in, 1,460 out) and used the 2027 price, $1.50 / $7.50 per million tokens. Until the end of 2026 it is half. Output tokens, including the model's thinking, are 87% of the cost.
-- **Monthly cost at 1,000 invoices per month**: about $17 for AI, and maybe $11–27 for a small server, storage and backups. The people's time matters more. If 15% of invoices need 2 minutes each, that is about 5 hours a month, compared to about 50 hours of typing everything.
-- **Processing time per invoice**: median 31 seconds for the AI, slowest 67. Checks and registration take less than a second locally. One worker can read about 115 invoices an hour.
-- **Where this breaks first**: first the free tier limit (about 20 requests a day, and data may be used by Google), so real use needs a paid plan. Then the single worker at month-end. Then SQLite when there are more workers and users.
-- **How you would find out if something was registered incorrectly**: `reconcile` compares our records with the accounting system and can run every night. Every invoice also has a history of what the AI read, what was corrected and by whom. But if the AI misreads something that passes all checks, like one digit of the invoice number, and the person confirms it, these will not catch it. That is why accuracy is first on my list below.
+The following figures are rough estimates based on the current implementation and sample testing. Actual costs will depend on the selected model, usage and deployment setup.
+
+- **Cost per invoice (and what makes it up):** Approximately $0.0135 per invoice with Gemini 3.8 Flash using the Gemini pricing assumptions in my estimate. This is based on a median of around 1,581 input tokens and 1,343 output tokens per invoice. Output tokens, including model thinking, account for most of the estimated cost. Ollama can reduce API usage costs, but it requires suitable server resources.
+
+- **Monthly cost at 1,000 invoices per month:** Approximately $14 for AI usage, plus around $11–27 for server, storage and backups. This gives an estimated total of $25–41 per month, excluding human review and other operational costs.
+
+- **Processing time per invoice:** The median processing time in my tests was around 11 seconds, with the slowest taking around 20 seconds. Validation and API registration take less than a second locally. With one worker, the theoretical processing capacity is around 300 invoices per hour based on the median time.
+
+- **Where this breaks first:** The first practical limitation is likely to be model availability and rate limits, especially when using a free tier during month-end processing. After that, a single worker may become a bottleneck. SQLite would also become less suitable as the number of users and concurrent operations increases.
+
+- **How you would find out if something was registered incorrectly:** I added activity history and a `reconcile` command to compare application records with the accounting system. This can help identify missing or inconsistent registrations. However, it cannot detect every AI reading mistake. For example, an incorrect invoice number that passes the validation checks and gets approved may still be registered incorrectly. Field-level accuracy checks and better human verification are important next steps.
+
+I would not rely on a free AI tier for production. I would use a suitable paid model plan or a properly hosted local model, depending on accuracy, cost and infrastructure requirements.
+
+Human review also has a cost. If around 15% of invoices need review and each review takes two minutes, that is about five hours of review time per 1,000 invoices. This is still much less than manually entering all 1,000 invoices at an estimated three minutes each, or around 50 hours.
 
 ## 8. What you would do with another 8 hours
 
-1. **Measure accuracy and handle handwriting better.** Check all fields by hand, compare different models, and show the handwritten part of the image on the review screen. This is first because it can cause a wrong payment.
-2. **Users and roles.** Separate accounts, and different rights for entering and approving.
-3. **Better background processing.** A task queue, more workers and PostgreSQL. This is last because one worker is enough for 1,000 invoices spread over a month.
+1. **Improve extraction accuracy and human verification.** Add field-level accuracy checks, compare model results and show the original invoice area beside uncertain fields. This is my highest priority because an incorrect value can still pass basic validation.
+
+2. **Improve processing reliability and scalability.** Replace the simple worker with a proper task queue, add multiple workers and move from SQLite to PostgreSQL. This would make the application more suitable for month-end processing and multiple users.
+
+3. **Add user management and permissions.** Introduce roles for accounting staff and administrators, with clear approval and activity tracking. This would make the workflow more suitable for a real accounting team.
