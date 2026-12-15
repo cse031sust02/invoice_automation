@@ -28,6 +28,9 @@ if not DEBUG and SECRET_KEY == _DEV_SECRET_KEY:
     raise ImproperlyConfigured("DJANGO_SECRET_KEY must be set when DJANGO_DEBUG=0.")
 
 ALLOWED_HOSTS = [h.strip() for h in env("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1").split(",")]
+if DEBUG:
+    # runserver in Docker prints http://0.0.0.0:8000, so that address must open too.
+    ALLOWED_HOSTS.append("0.0.0.0")
 
 INSTALLED_APPS = [
     "django.contrib.admin",
